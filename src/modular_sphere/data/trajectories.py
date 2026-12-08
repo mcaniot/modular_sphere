@@ -10,7 +10,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-from modular_sphere.env import ACT_DIM, OBS_DIM, OBS_SLICES, SUCCESS_DIST, SphereReachEnv
+from modular_sphere.envs.reach import ACT_DIM, OBS_DIM, OBS_SLICES, SUCCESS_DIST, SphereReachEnv
 
 
 @dataclass(frozen=True)

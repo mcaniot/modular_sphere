@@ -5,11 +5,11 @@ import sys
 import numpy as np
 import pytest
 
-from modular_sphere import teleop
 from modular_sphere.cli import _build_model, main
-from modular_sphere.dataset import collect
-from modular_sphere.env import SphereReachEnv
-from modular_sphere.world_model import LinearDeltaModel
+from modular_sphere.data.trajectories import collect
+from modular_sphere.envs.reach import SphereReachEnv
+from modular_sphere.viz import teleop
+from modular_sphere.world_models.base import LinearDeltaModel
 
 
 @pytest.fixture(scope="module")
@@ -33,7 +33,7 @@ def test_unknown_model_lists_builtins():
 
 
 def test_mlp_without_torch(monkeypatch):
-    monkeypatch.setitem(sys.modules, "modular_sphere.torch_world_model", None)
+    monkeypatch.setitem(sys.modules, "modular_sphere.world_models.mlp", None)
     with pytest.raises(SystemExit, match="needs PyTorch"):
         _build_model("mlp", 0.05)
 
@@ -47,7 +47,15 @@ def test_cli_teleop_dispatch(monkeypatch):
 
 def test_cli_eval_rejects_non_world_model(eval_npz):
     with pytest.raises(SystemExit, match="does not implement rollout"):
-        main(["eval-wm", "--model", "modular_sphere.env:SphereReachEnv", "--eval-data", eval_npz])
+        main(
+            [
+                "eval-wm",
+                "--model",
+                "modular_sphere.envs.reach:SphereReachEnv",
+                "--eval-data",
+                eval_npz,
+            ]
+        )
 
 
 def test_cli_eval_learning_model_needs_train_data(eval_npz):
@@ -74,7 +82,7 @@ def test_linear_model_requires_fit():
 
 def test_mlp_device_fallbacks(monkeypatch):
     torch = pytest.importorskip("torch")
-    from modular_sphere.torch_world_model import MLPWorldModel
+    from modular_sphere.world_models.mlp import MLPWorldModel
 
     with pytest.raises(RuntimeError, match="nothing to save"):
         MLPWorldModel(device="cpu").save("unused.pt")

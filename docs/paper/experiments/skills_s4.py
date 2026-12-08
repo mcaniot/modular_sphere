@@ -18,8 +18,11 @@ from pathlib import Path
 
 import numpy as np
 
-from modular_sphere.swarm import SwarmClimbPolicy, random_course
-from modular_sphere.swarm_plan import (
+from modular_sphere.envs.swarm import random_course
+from modular_sphere.experts.swarm_climb import SwarmClimbPolicy
+from modular_sphere.learning.policy import SwarmPolicy
+from modular_sphere.skills.core import SKILLS, SkillPrior, SkillValue
+from modular_sphere.skills.scheduler import (
     EffectModel,
     SkillScheduler,
     evaluate_schedule,
@@ -27,9 +30,7 @@ from modular_sphere.swarm_plan import (
     script_executor,
     wam_executor,
 )
-from modular_sphere.swarm_skills import SKILLS, SkillPrior, SkillValue
-from modular_sphere.swarm_torch import SwarmPolicy
-from modular_sphere.swarm_wam import SkillWAM
+from modular_sphere.skills.wam import SkillWAM
 
 device, n_seeds = sys.argv[1], int(sys.argv[2])
 kw = dict(a.split("=") for a in sys.argv[3:])

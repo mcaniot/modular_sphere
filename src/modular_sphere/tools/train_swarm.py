@@ -28,15 +28,10 @@ from pathlib import Path
 import numpy as np
 from numpy.typing import NDArray
 
-from modular_sphere.swarm_data import SwarmDataset, collect, expert_steps
-from modular_sphere.swarm_torch import (
-    PolicyEval,
-    SwarmPolicy,
-    SwarmWorldModel,
-    evaluate_policy,
-    evaluate_world_model,
-    improve_with_ppo,
-)
+from modular_sphere.data.swarm import SwarmDataset, collect, expert_steps
+from modular_sphere.learning.imagination import improve_with_ppo
+from modular_sphere.learning.policy import PolicyEval, SwarmPolicy, evaluate_policy
+from modular_sphere.world_models.graph import SwarmWorldModel, evaluate_world_model
 
 EVAL_SEED = 200_000
 VAL_SEED = 100_000

@@ -7,8 +7,8 @@ from typing import Protocol, runtime_checkable
 import numpy as np
 from numpy.typing import NDArray
 
-from modular_sphere.dataset import TrajectoryDataset
-from modular_sphere.env import OBS_SLICES, SphereReachEnv
+from modular_sphere.data.trajectories import TrajectoryDataset
+from modular_sphere.envs.reach import OBS_SLICES, SphereReachEnv
 
 Array = NDArray[np.float64]
 

@@ -4,7 +4,7 @@ import pytest
 from gymnasium.utils.env_checker import check_env
 
 from modular_sphere import ENV_ID, OBS_SLICES, SphereReachEnv
-from modular_sphere.env import GOAL_MAX_DIST, GOAL_MIN_DIST, MAX_EPISODE_STEPS
+from modular_sphere.envs.reach import GOAL_MAX_DIST, GOAL_MIN_DIST, MAX_EPISODE_STEPS
 
 
 @pytest.fixture

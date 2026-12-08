@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from modular_sphere import OBS_SLICES, SphereReachEnv
-from modular_sphere.dataset import exploration_action
+from modular_sphere.data.trajectories import exploration_action
 
 # Physics constants matching sphere_arena.xml: mass=0.3, radius=0.1, damping=0.69 on slide joints
 MASS, RADIUS, DAMPING = 0.3, 0.1, 0.69

@@ -8,8 +8,8 @@ import pickle
 import time
 from pathlib import Path
 
-from modular_sphere.swarm_data import SwarmDataset
-from modular_sphere.swarm_skills import collect_skill
+from modular_sphere.data.swarm import SwarmDataset
+from modular_sphere.skills.core import collect_skill
 
 out = Path(__file__).resolve().parents[3] / "data/swarm/skills"
 t0 = time.time()

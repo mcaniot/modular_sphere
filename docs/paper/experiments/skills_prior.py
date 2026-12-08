@@ -7,8 +7,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from modular_sphere.swarm_data import SwarmDataset
-from modular_sphere.swarm_skills import SKILLS, SkillCall, SkillPrior, SkillValue, skill_features
+from modular_sphere.data.swarm import SwarmDataset
+from modular_sphere.skills.core import SKILLS, SkillCall, SkillPrior, SkillValue, skill_features
 
 device = sys.argv[1]
 root = str(Path(__file__).resolve().parents[3] / "data/swarm/skills")

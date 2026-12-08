@@ -12,9 +12,9 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from modular_sphere.swarm import SphereSwarmStepEnv
-from modular_sphere.swarm_data import SwarmDataset
-from modular_sphere.swarm_skills import (
+from modular_sphere.data.swarm import SwarmDataset
+from modular_sphere.envs.swarm import SphereSwarmStepEnv
+from modular_sphere.skills.core import (
     MAX_SKILL_STEPS,
     SkillCall,
     SkillController,
@@ -22,8 +22,8 @@ from modular_sphere.swarm_skills import (
     place,
     sample_start,
     skill_features,
-)  # fmt: skip
-from modular_sphere.swarm_wam import SkillWAM, WAMController
+)
+from modular_sphere.skills.wam import SkillWAM, WAMController
 
 device, n_eps = sys.argv[1], int(sys.argv[2])
 kw = dict(a.split("=") for a in sys.argv[3:])

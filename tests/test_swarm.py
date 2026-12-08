@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 from pettingzoo.test import parallel_api_test
 
-from modular_sphere.swarm import (
+from modular_sphere.envs.swarm import (
     ACT_DIM,
     MAX_LIFT,
     STEP_H,
@@ -10,12 +10,12 @@ from modular_sphere.swarm import (
     WALL_H,
     Course,
     SphereSwarmStepEnv,
-    SwarmClimbPolicy,
     gather_radius,
     obs_slices,
     parallel_env,
     random_course,
 )
+from modular_sphere.experts.swarm_climb import SwarmClimbPolicy
 
 
 def place(env, positions):

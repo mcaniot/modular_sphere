@@ -29,18 +29,18 @@ import numpy as np
 import torch
 from numpy.typing import NDArray
 
-from modular_sphere.swarm import (
+from modular_sphere.data.swarm import SwarmDataset, empty_arrays
+from modular_sphere.envs.swarm import (
     ACT_DIM,
     STEP_H,
     STEP_X,
     Course,
     SphereSwarmStepEnv,
-    SwarmClimbPolicy,
     moving_fraction,
     obs_slices,
 )
-from modular_sphere.swarm_data import SwarmDataset, empty_arrays
-from modular_sphere.swarm_skills import (
+from modular_sphere.experts.swarm_climb import SwarmClimbPolicy
+from modular_sphere.skills.core import (
     MAX_SKILL_STEPS,
     SkillCall,
     SkillController,
@@ -49,7 +49,7 @@ from modular_sphere.swarm_skills import (
     skill_features,
     swarm_action,
 )
-from modular_sphere.swarm_wam import SkillWAM, WAMController
+from modular_sphere.skills.wam import SkillWAM, WAMController
 
 Array = NDArray[np.float64]
 Executor = Callable[[list[Array], Array, NDArray[np.bool_]], Array]

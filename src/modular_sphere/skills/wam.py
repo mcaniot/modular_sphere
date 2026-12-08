@@ -20,9 +20,11 @@ import torch
 from numpy.typing import NDArray
 from torch import nn
 
-from modular_sphere.swarm import ACT_DIM, SphereSwarmStepEnv
-from modular_sphere.swarm_data import SwarmDataset, empty_arrays
-from modular_sphere.swarm_skills import (
+from modular_sphere.data.swarm import SwarmDataset, empty_arrays
+from modular_sphere.envs.swarm import ACT_DIM, SphereSwarmStepEnv
+from modular_sphere.learning.policy import imitation_loss, squash
+from modular_sphere.nn import fit_epochs
+from modular_sphere.skills.core import (
     MAX_SKILL_STEPS,
     SKILL_AGENTS,
     STD_FLOOR,
@@ -33,8 +35,7 @@ from modular_sphere.swarm_skills import (
     sample_start,
     skill_features,
     swarm_action,
-)  # fmt: skip
-from modular_sphere.swarm_torch import _fit_epochs, imitation_loss, squash
+)
 
 Array = NDArray[np.float64]
 
@@ -128,7 +129,7 @@ class SkillWAM(nn.Module):
             noisy = h + scale * torch.randn_like(h)
             return self.loss(noisy, fut[idx], act[idx], mask[idx], frame_weight, h[:, -1:])
 
-        return _fit_epochs(self.parameters(), hist.shape[0], noisy_loss, epochs, lr, batch_size,
+        return fit_epochs(self.parameters(), hist.shape[0], noisy_loss, epochs, lr, batch_size,
                            seed, dev, weight_decay=1e-4, clip=1.0)  # fmt: skip
 
     def loss(self, hist: torch.Tensor, fut: torch.Tensor, act: torch.Tensor, mask: torch.Tensor,

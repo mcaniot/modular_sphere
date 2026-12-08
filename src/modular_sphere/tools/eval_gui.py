@@ -21,8 +21,9 @@ import mujoco
 import mujoco.viewer
 import numpy as np
 
-from modular_sphere.courses import LEVELS, SphereCourseEnv, WaypointPolicy
-from modular_sphere.env import OBS_SLICES, SphereReachEnv
+from modular_sphere.envs.courses import LEVELS, SphereCourseEnv
+from modular_sphere.envs.reach import OBS_SLICES, SphereReachEnv
+from modular_sphere.experts.waypoint import WaypointPolicy
 
 Policy = Callable[[np.ndarray], np.ndarray]
 GHOST_RGBA = np.array([0.2, 0.6, 1.0, 0.4], dtype=np.float32)
@@ -51,7 +52,7 @@ def make_policy(
 def load_model(path: str | None, obs_dim: int):
     if path is None:
         return None
-    from modular_sphere.torch_world_model import MLPWorldModel
+    from modular_sphere.world_models.mlp import MLPWorldModel
 
     model = MLPWorldModel.load(path)
     if model.net is not None and model.net[-1].out_features != obs_dim:
@@ -114,7 +115,7 @@ def run_viewer(env: SphereReachEnv, run: Callable[[int], Iterator], seed: int) -
 
 
 def record(env: SphereReachEnv, run: Callable[[int], Iterator], seed: int, path: str) -> None:
-    from modular_sphere.render import write_mp4
+    from modular_sphere.viz.render import write_mp4
 
     frames = []
     with mujoco.Renderer(env.model, 600, 800) as renderer:

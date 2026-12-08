@@ -63,20 +63,20 @@ then tools (collection, evaluation, rendering, teleoperation) that only talk to 
     <text x="500" y="31" text-anchor="middle">cli.py</text><text x="500" y="49" text-anchor="middle" fill="#93a4b5" font-size="11">teleop · record · collect · eval-wm</text>
 
     <rect x="30" y="110" width="170" height="48" rx="8" fill="#1c2a38" stroke="#5cc98a"/>
-    <text x="115" y="131" text-anchor="middle">teleop.py</text><text x="115" y="149" text-anchor="middle" fill="#93a4b5" font-size="11">viewer + arrow keys</text>
+    <text x="115" y="131" text-anchor="middle">viz/teleop.py</text><text x="115" y="149" text-anchor="middle" fill="#93a4b5" font-size="11">viewer + arrow keys</text>
     <rect x="230" y="110" width="170" height="48" rx="8" fill="#1c2a38" stroke="#5cc98a"/>
-    <text x="315" y="131" text-anchor="middle">render.py</text><text x="315" y="149" text-anchor="middle" fill="#93a4b5" font-size="11">classic · Filament · MP4</text>
+    <text x="315" y="131" text-anchor="middle">viz/render.py</text><text x="315" y="149" text-anchor="middle" fill="#93a4b5" font-size="11">classic · Filament · MP4</text>
     <rect x="430" y="110" width="170" height="48" rx="8" fill="#1c2a38" stroke="#5cc98a"/>
-    <text x="515" y="131" text-anchor="middle">dataset.py</text><text x="515" y="149" text-anchor="middle" fill="#93a4b5" font-size="11">collect · npz</text>
+    <text x="515" y="131" text-anchor="middle">data/trajectories.py</text><text x="515" y="149" text-anchor="middle" fill="#93a4b5" font-size="11">collect · npz</text>
     <rect x="630" y="110" width="170" height="48" rx="8" fill="#1c2a38" stroke="#4fb3d9"/>
-    <text x="715" y="131" text-anchor="middle">world_model.py</text><text x="715" y="149" text-anchor="middle" fill="#93a4b5" font-size="11">baselines · evaluate</text>
+    <text x="715" y="131" text-anchor="middle">world_models/base.py</text><text x="715" y="149" text-anchor="middle" fill="#93a4b5" font-size="11">baselines · evaluate</text>
     <rect x="820" y="110" width="160" height="48" rx="8" fill="#1c2a38" stroke="#b48ef0"/>
-    <text x="900" y="131" text-anchor="middle">torch_world_model.py</text><text x="900" y="149" text-anchor="middle" fill="#93a4b5" font-size="11">MLP (extra torch)</text>
+    <text x="900" y="131" text-anchor="middle">world_models/mlp.py</text><text x="900" y="149" text-anchor="middle" fill="#93a4b5" font-size="11">MLP (extra torch)</text>
 
     <rect x="250" y="220" width="250" height="52" rx="8" fill="#1c2a38" stroke="#f08a24"/>
-    <text x="375" y="242" text-anchor="middle">env.py — SphereReachEnv</text><text x="375" y="261" text-anchor="middle" fill="#93a4b5" font-size="11">Gymnasium MujocoEnv, obs 11D</text>
+    <text x="375" y="242" text-anchor="middle">envs/reach.py — SphereReachEnv</text><text x="375" y="261" text-anchor="middle" fill="#93a4b5" font-size="11">Gymnasium MujocoEnv, obs 11D</text>
     <rect x="560" y="220" width="250" height="52" rx="8" fill="#1c2a38" stroke="#f08a24"/>
-    <text x="685" y="242" text-anchor="middle">courses.py — SphereCourseEnv</text><text x="685" y="261" text-anchor="middle" fill="#93a4b5" font-size="11">L1–L5 via MjSpec, obs 13D</text>
+    <text x="685" y="242" text-anchor="middle">envs/courses.py — SphereCourseEnv</text><text x="685" y="261" text-anchor="middle" fill="#93a4b5" font-size="11">L1–L5 via MjSpec, obs 13D</text>
 
     <rect x="330" y="330" width="340" height="52" rx="8" fill="#1c2a38" stroke="#f08a24"/>
     <text x="500" y="352" text-anchor="middle">assets/sphere_arena.xml</text><text x="500" y="371" text-anchor="middle" fill="#93a4b5" font-size="11">MuJoCo physics + visuals + Filament lights</text>
@@ -93,13 +93,13 @@ then tools (collection, evaluation, rendering, teleoperation) that only talk to 
 
 <div class="grid">
   <div class="card"><h4><code>assets/sphere_arena.xml</code><span class="tag t-core">physics</span></h4><p>The world: sphere, arena, goal, lights, cameras. Single source of truth for the physics.</p></div>
-  <div class="card"><h4><code>env.py</code><span class="tag t-core">core</span></h4><p>Gymnasium "reach the goal" environment. Defines observation, action, reward.</p></div>
-  <div class="card"><h4><code>courses.py</code><span class="tag t-core">core</span></h4><p>5 obstacle courses built programmatically on top of the arena, plus a scripted driver.</p></div>
-  <div class="card"><h4><code>dataset.py</code><span class="tag t-io">data</span></h4><p>Exploration policy, trajectory collection, <code>.npz</code> save/load.</p></div>
-  <div class="card"><h4><code>world_model.py</code><span class="tag t-wm">eval</span></h4><p><code>WorldModel</code> interface, baseline models, multi-horizon RMSE metric.</p></div>
-  <div class="card"><h4><code>torch_world_model.py</code><span class="tag t-opt">optional</span></h4><p>PyTorch dynamics MLP (PETS/MBPO style), installed with the <code>torch</code> extra.</p></div>
-  <div class="card"><h4><code>render.py</code><span class="tag t-io">video</span></h4><p>Classic OpenGL or Filament PBR rendering, MP4 recording via imageio.</p></div>
-  <div class="card"><h4><code>teleop.py</code> · <code>cli.py</code><span class="tag t-io">tools</span></h4><p>Keyboard control in the MuJoCo viewer; <code>modular-sphere</code> entry point.</p></div>
+  <div class="card"><h4><code>envs/reach.py</code><span class="tag t-core">core</span></h4><p>Gymnasium "reach the goal" environment. Defines observation, action, reward.</p></div>
+  <div class="card"><h4><code>envs/courses.py</code><span class="tag t-core">core</span></h4><p>5 obstacle courses built programmatically on top of the arena, plus a scripted driver.</p></div>
+  <div class="card"><h4><code>data/trajectories.py</code><span class="tag t-io">data</span></h4><p>Exploration policy, trajectory collection, <code>.npz</code> save/load.</p></div>
+  <div class="card"><h4><code>world_models/base.py</code><span class="tag t-wm">eval</span></h4><p><code>WorldModel</code> interface, baseline models, multi-horizon RMSE metric.</p></div>
+  <div class="card"><h4><code>world_models/mlp.py</code><span class="tag t-opt">optional</span></h4><p>PyTorch dynamics MLP (PETS/MBPO style), installed with the <code>torch</code> extra.</p></div>
+  <div class="card"><h4><code>viz/render.py</code><span class="tag t-io">video</span></h4><p>Classic OpenGL or Filament PBR rendering, MP4 recording via imageio.</p></div>
+  <div class="card"><h4><code>viz/teleop.py</code> · <code>cli.py</code><span class="tag t-io">tools</span></h4><p>Keyboard control in the MuJoCo viewer; <code>modular-sphere</code> entry point.</p></div>
 </div>
 
 <h2 id="sim">2. The simulation — <code>sphere_arena.xml</code></h2>
@@ -126,7 +126,7 @@ then tools (collection, evaluation, rendering, teleoperation) that only talk to 
 <p>The file also holds the visual part (sky, checkerboard, shadows, two lights, <code>overview</code>, <code>top</code> and <code>track</code> cameras)
 and <code>&lt;numeric name="filament.fallback.*"&gt;</code> entries that set the lighting of the Filament engine.</p>
 
-<h2 id="env">3. The environment — <code>env.py</code></h2>
+<h2 id="env">3. The environment — <code>envs/reach.py</code></h2>
 <p><code>SphereReachEnv</code> inherits from <code>gymnasium.envs.mujoco.MujocoEnv</code>, which already handles model loading,
 <code>do_simulation</code>, rendering and seeding. The code only adds what is specific to the task.</p>
 <h3>Observation (11 values, world frame)</h3>
@@ -152,7 +152,7 @@ and <code>&lt;numeric name="filament.fallback.*"&gt;</code> entries that set the
 <code>sample_goal()</code> draws a goal with |x|, |y| ∈ [0.5, 1.0] m and random signs. <code>set_from_obs(obs)</code> is the inverse
 of the observation: it puts the simulator back in the described state (used by the oracle).</p>
 
-<h2 id="courses">4. The courses — <code>courses.py</code></h2>
+<h2 id="courses">4. The courses — <code>envs/courses.py</code></h2>
 <p>Rather than duplicating the XML, each level starts from the arena and edits it with the <code>mujoco.MjSpec</code> API
 (<code>add_geom</code>, <code>add_body</code>, <code>add_joint</code>, <code>add_actuator</code>), plugged into Gymnasium's
 <code>_initialize_simulation</code> hook.</p>
@@ -180,12 +180,12 @@ of the observation: it puts the simulator back in the described state (used by t
 <div class="note warn">The reward is still "distance to goal": it ignores walls. On L4/L5, rushing toward the goal is a local trap
 (the sphere must first go to the plate) — this is intended, to test exploration.</div>
 
-<h2 id="swarm">4 bis. The swarm — <code>swarm.py</code>, <code>swarm_skills.py</code>, <code>swarm_plan.py</code>, <code>swarm_modular.py</code></h2>
-<p>N linked spheres must all climb a step higher than one sphere can (<code>SphereSwarmStepEnv</code>, PettingZoo). The scripted expert is split into skills (roll, climb, pull) run in parallel by <code>SkillScheduler</code>; <code>swarm_modular.py</code> holds the swarm world models (one small net per skill, expressed in the skill-call frame, or one shared net). Results: <code>docs/paper/skill_world_models.md</code>.</p>
+<h2 id="swarm">4 bis. The swarm — <code>envs/swarm.py</code>, <code>skills/core.py</code>, <code>skills/scheduler.py</code>, <code>skills/world_model.py</code></h2>
+<p>N linked spheres must all climb a step higher than one sphere can (<code>SphereSwarmStepEnv</code>, PettingZoo). The scripted expert is split into skills (roll, climb, pull) run in parallel by <code>SkillScheduler</code>; <code>skills/world_model.py</code> holds the swarm world models (one small net per skill, expressed in the skill-call frame, or one shared net). Results: <code>docs/paper/skill_world_models.md</code>.</p>
 <p><img src="images/modular_scene.png" alt="Scripted swarm climb of four spheres" style="width:100%;border-radius:6px"></p>
 <p><img src="images/modular_e1.png" alt="Open-loop error of the swarm world models against horizon" style="width:100%;border-radius:6px"></p>
 
-<h2 id="data">5. The data — <code>dataset.py</code></h2>
+<h2 id="data">5. The data — <code>data/trajectories.py</code></h2>
 <div class="flow"><span><b>exploration_action</b>: OU noise OR noisy PD</span>→<span><b>collect</b>: N episodes × T steps</span>→<span><b>TrajectoryDataset</b></span>→<span><b>.npz</b> + JSON metadata</span></div>
 <ul>
   <li><b>Exploration</b>: half of the episodes use Ornstein-Uhlenbeck noise (smooth random motion), the other half a noisy PD controller
@@ -195,7 +195,7 @@ of the observation: it puts the simulator back in the described state (used by t
   <li><b>Validation</b>: <code>TrajectoryDataset</code> is a frozen dataclass that checks shape consistency at construction.</li>
 </ul>
 
-<h2 id="wm">6. The world models — <code>world_model.py</code>, <code>torch_world_model.py</code></h2>
+<h2 id="wm">6. The world models — <code>world_models/base.py</code>, <code>world_models/mlp.py</code></h2>
 <p>A <i>world model</i> predicts the future from the initial state and the actions. The contract is deliberately minimal:</p>
 <pre>class WorldModel(Protocol):
     def rollout(self, obs0: (B, 11), actions: (B, H, 2)) -&gt; (B, H, 11): ...
@@ -214,7 +214,7 @@ grows slowly with the horizon.</p>
 <pre>MLPWorldModel.fit:    x = [(obs − μ)/σ, action]   y = (Δobs − μΔ)/σΔ   loss = MSE(net(x), y)
 MLPWorldModel.rollout: obs ← obs + net(x)·σΔ + μΔ    (repeated H times)</pre>
 
-<h2 id="render">7. Rendering — <code>render.py</code></h2>
+<h2 id="render">7. Rendering — <code>viz/render.py</code></h2>
 <div class="grid">
   <div class="card"><h4><code>ClassicRenderer</code></h4><p>10-line adapter over <code>mujoco.Renderer</code> (OpenGL via EGL, OSMesa or GLFW depending on <code>MUJOCO_GL</code>).
      Also used for Gymnasium image observations.</p></div>
@@ -226,7 +226,7 @@ MLPWorldModel.rollout: obs ← obs + net(x)·σΔ + μΔ    (repeated H times)</
 <p>Both engines follow the same small <code>FrameRenderer</code> protocol (<code>render(data, camera)</code>, <code>close()</code>),
 selected by <code>make_renderer("classic" | "filament", …)</code>.</p>
 
-<h2 id="cli">8. The command line — <code>cli.py</code>, <code>teleop.py</code></h2>
+<h2 id="cli">8. The command line — <code>cli.py</code>, <code>viz/teleop.py</code></h2>
 <table>
   <tr><th>Command</th><th>Does</th></tr>
   <tr><td><code>modular-sphere teleop</code></td><td>opens the passive MuJoCo viewer; arrows = force (held 0.25 s), <code>N</code> = new goal</td></tr>
@@ -258,7 +258,7 @@ from Python 3.12) on Python 3.11 and 3.12, without GPU (OSMesa + Xvfb, CPU PyTor
 
 <h2 id="tools">9 bis. Additional tools</h2>
 <div class="grid">
-  <div class="card"><h4><code>tools/collect_courses.py</code><span class="tag t-io">data</span></h4><p>Data collection for the 5 course levels. Uses the same exploration policy (OU + PD) as <code>dataset.py</code> but adapted to the 13D course observations.</p></div>
+  <div class="card"><h4><code>tools/collect_courses.py</code><span class="tag t-io">data</span></h4><p>Data collection for the 5 course levels. Uses the same exploration policy (OU + PD) as <code>data/trajectories.py</code> but adapted to the 13D course observations.</p></div>
   <div class="card"><h4><code>tools/eval_gui.py</code><span class="tag t-io">visualization</span></h4><p>Interactive evaluation with the MuJoCo viewer. Lets you watch the model in action, try different policies (PD, random, waypoint; open-loop ghost prediction re-anchored every <code>--horizon</code> steps), and record videos. Supports the basic reach environment and all course levels.</p></div>
 </div>
 

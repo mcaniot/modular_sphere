@@ -8,6 +8,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- **BREAKING**: package reorganised into subpackages `envs`, `experts`, `data`, `world_models`,
+  `learning`, `skills`, `viz` (old flat modules `env`, `swarm`, `swarm_torch`, `swarm_modular`,
+  ... removed; Gymnasium IDs, CLI and checkpoint formats unchanged). Shared torch helpers in
+  `modular_sphere.nn`; one training loop, MLP builder, device resolution and npz dataset base
+  (`data.base.ArrayDataset`) instead of copies; `load_wm` loads with `weights_only=True`.
 - Architecture figure redrawn as a transformer world-model diagram (inputs, encoders, stacked
   per-skill SetNets, link-biased masked attention, unroll) with attention-mask panels.
 - Research-inspired shared figure style, readable panel layouts, redundant MOSAIC highlighting,

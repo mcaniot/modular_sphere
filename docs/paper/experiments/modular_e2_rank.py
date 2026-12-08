@@ -21,11 +21,12 @@ import numpy as np
 import torch
 from scipy.stats import spearmanr
 
-from modular_sphere.swarm import Course, SphereSwarmStepEnv, random_course
-from modular_sphere.swarm_modular import WMVerifier, load_wm, simulator_rollouts
-from modular_sphere.swarm_plan import EffectModel, SkillScheduler
-from modular_sphere.swarm_skills import SKILLS, SkillValue, skill_features
-from modular_sphere.swarm_wam import SkillWAM
+from modular_sphere.envs.swarm import Course, SphereSwarmStepEnv, random_course
+from modular_sphere.skills.core import SKILLS, SkillValue, skill_features
+from modular_sphere.skills.scheduler import EffectModel, SkillScheduler
+from modular_sphere.skills.verifier import WMVerifier, simulator_rollouts
+from modular_sphere.skills.wam import SkillWAM
+from modular_sphere.skills.world_model import load_wm
 
 ROOT = Path(__file__).resolve().parents[3] / "data/swarm"
 cond = sys.argv[1]

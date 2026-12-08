@@ -5,9 +5,9 @@ from pathlib import Path
 
 import numpy as np
 
-from modular_sphere.courses import LEVELS, OBS_DIM, SphereCourseEnv
-from modular_sphere.dataset import TrajectoryDataset, exploration_action
-from modular_sphere.env import ACT_DIM, SUCCESS_DIST
+from modular_sphere.data.trajectories import TrajectoryDataset, exploration_action
+from modular_sphere.envs.courses import LEVELS, OBS_DIM, SphereCourseEnv
+from modular_sphere.envs.reach import ACT_DIM, SUCCESS_DIST
 
 
 def collect_course_data(

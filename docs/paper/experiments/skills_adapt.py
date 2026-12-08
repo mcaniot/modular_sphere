@@ -15,17 +15,16 @@ from pathlib import Path
 import mujoco
 import numpy as np
 
-from modular_sphere.swarm import (
-    STEP_H,
-    STEP_X,
-    Course,
-    SphereSwarmStepEnv,
-    SwarmClimbPolicy,
-    random_course,
+from modular_sphere.envs.swarm import STEP_H, STEP_X, Course, SphereSwarmStepEnv, random_course
+from modular_sphere.experts.swarm_climb import SwarmClimbPolicy
+from modular_sphere.skills.core import SKILLS, SkillValue
+from modular_sphere.skills.scheduler import (
+    EffectModel,
+    SkillScheduler,
+    script_executor,
+    wam_executor,
 )
-from modular_sphere.swarm_plan import EffectModel, SkillScheduler, script_executor, wam_executor
-from modular_sphere.swarm_skills import SKILLS, SkillValue
-from modular_sphere.swarm_wam import SkillWAM
+from modular_sphere.skills.wam import SkillWAM
 
 root = str(Path(__file__).resolve().parents[3] / "data/swarm/skills")
 cond = sys.argv[1]

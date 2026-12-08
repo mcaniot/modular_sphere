@@ -1,12 +1,11 @@
 import mujoco
 import numpy as np
 import pytest
+import torch
 
-from modular_sphere.swarm import GRAVITY, STEP_H, SphereSwarmStepEnv, SwarmClimbPolicy, obs_slices
-
-torch = pytest.importorskip("torch")
-
-from modular_sphere.swarm_skills import (  # noqa: E402
+from modular_sphere.envs.swarm import GRAVITY, STEP_H, SphereSwarmStepEnv, obs_slices
+from modular_sphere.experts.swarm_climb import SwarmClimbPolicy
+from modular_sphere.skills.core import (
     MAX_SKILL_STEPS,
     SKILL_AGENTS,
     SKILLS,
@@ -22,13 +21,8 @@ from modular_sphere.swarm_skills import (  # noqa: E402
     skill_cost,
     skill_features,
 )
-from modular_sphere.swarm_torch import SwarmWorldModel  # noqa: E402
-from modular_sphere.swarm_wam import (  # noqa: E402
-    SkillWAM,
-    WAMController,
-    rollout_skill,
-    select_elite,
-)
+from modular_sphere.skills.wam import SkillWAM, WAMController, rollout_skill, select_elite
+from modular_sphere.world_models.graph import SwarmWorldModel
 
 
 def _calls(name, d):
@@ -212,7 +206,7 @@ def test_collect_skill_marks_unfinished_episodes(monkeypatch):
 
 
 def test_skill_net_base_has_no_loss():
-    from modular_sphere.swarm_skills import _SkillNet
+    from modular_sphere.skills.core import _SkillNet
 
     with pytest.raises(NotImplementedError):
         _SkillNet(1, 1)._loss(torch.zeros(1), torch.zeros(1))

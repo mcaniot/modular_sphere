@@ -3,14 +3,8 @@ import numpy as np
 import pytest
 
 import modular_sphere  # noqa: F401  (registers the environments)
-from modular_sphere.courses import (
-    DOOR_TRAVEL,
-    LEVELS,
-    OBS_DIM,
-    OBS_SLICES,
-    SphereCourseEnv,
-    WaypointPolicy,
-)
+from modular_sphere.envs.courses import DOOR_TRAVEL, LEVELS, OBS_DIM, OBS_SLICES, SphereCourseEnv
+from modular_sphere.experts.waypoint import WaypointPolicy
 
 SEEDS = range(3)
 

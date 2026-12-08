@@ -22,9 +22,10 @@ from pathlib import Path
 
 import numpy as np
 
-from modular_sphere.swarm import STEP_X, Course
-from modular_sphere.swarm_data import SwarmDataset
-from modular_sphere.swarm_plan import (
+from modular_sphere.data.swarm import SwarmDataset
+from modular_sphere.envs.swarm import STEP_X, Course
+from modular_sphere.skills.core import SKILLS, SkillCall, SkillPrior, SkillValue
+from modular_sphere.skills.scheduler import (
     EffectModel,
     SkillScheduler,
     evaluate_schedule,
@@ -34,8 +35,7 @@ from modular_sphere.swarm_plan import (
     segments_to_data,
     wam_executor,
 )
-from modular_sphere.swarm_skills import SKILLS, SkillCall, SkillPrior, SkillValue
-from modular_sphere.swarm_wam import SkillWAM
+from modular_sphere.skills.wam import SkillWAM
 
 device, kind = sys.argv[1], sys.argv[2]
 kw = dict(a.split("=") for a in sys.argv[3:])

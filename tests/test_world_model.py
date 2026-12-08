@@ -2,8 +2,8 @@ import numpy as np
 import pytest
 
 from modular_sphere.cli import main
-from modular_sphere.dataset import TrajectoryDataset, collect
-from modular_sphere.world_model import (
+from modular_sphere.data.trajectories import TrajectoryDataset, collect
+from modular_sphere.world_models.base import (
     ConstantVelocityModel,
     LinearDeltaModel,
     MuJoCoOracleModel,

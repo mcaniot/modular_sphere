@@ -29,7 +29,9 @@ from pathlib import Path
 import numpy as np
 from numpy.typing import NDArray
 
-from modular_sphere.swarm import ACT_DIM, SphereSwarmStepEnv, SwarmClimbPolicy
+from modular_sphere.data.base import ArrayDataset
+from modular_sphere.envs.swarm import ACT_DIM, SphereSwarmStepEnv
+from modular_sphere.experts.swarm_climb import SwarmClimbPolicy
 
 Array = NDArray[np.float64]
 ObsDict = dict[str, Array]
@@ -37,7 +39,7 @@ Policy = Callable[[ObsDict], ObsDict]
 
 
 @dataclass
-class SwarmDataset:
+class SwarmDataset(ArrayDataset):
     spheres: Array
     links: NDArray[np.bool_]
     obs: Array
@@ -52,20 +54,6 @@ class SwarmDataset:
     def n_spheres(self) -> int:
         return self.spheres.shape[2]
 
-    def save(self, path: str | Path) -> None:
-        Path(path).parent.mkdir(parents=True, exist_ok=True)
-        np.savez_compressed(path, **{f.name: getattr(self, f.name) for f in fields(self)})
-
-    @classmethod
-    def load(cls, path: str | Path) -> SwarmDataset:
-        with np.load(path) as data:
-            return cls(**{f.name: data[f.name] for f in fields(cls)})
-
-    @classmethod
-    def concat(cls, parts: list[SwarmDataset]) -> SwarmDataset:
-        return cls(
-            **{f.name: np.concatenate([getattr(p, f.name) for p in parts]) for f in fields(cls)}
-        )
 
 
 def empty_arrays(n_episodes: int, horizon: int, n_spheres: int, obs_dim: int) -> dict[str, Array]:

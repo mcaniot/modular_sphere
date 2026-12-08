@@ -6,9 +6,9 @@ from pathlib import Path
 
 import numpy as np
 
-from modular_sphere.swarm_data import expert_steps
-from modular_sphere.swarm_rl import SwarmVecEnv, evaluate, train_mappo
-from modular_sphere.swarm_torch import SwarmPolicy
+from modular_sphere.data.swarm import expert_steps
+from modular_sphere.learning.mappo import SwarmVecEnv, evaluate, train_mappo
+from modular_sphere.learning.policy import SwarmPolicy
 
 
 def main():

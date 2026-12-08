@@ -187,7 +187,7 @@ regularisation. Rehearsal/regularisation baselines and a non-inferiority test re
 *The task: four linked spheres must all reach the red zone on the platform; the step is 1.5 radii
 high (scripted expert).*
 
-`modular_sphere.swarm.SphereSwarmStepEnv` (PettingZoo `ParallelEnv`, factory `parallel_env`):
+`modular_sphere.envs.swarm.SphereSwarmStepEnv` (PettingZoo `ParallelEnv`, factory `parallel_env`):
 `n_spheres` (default 4, ≥ 2) copies of the sphere must **all** gather in a zone (red disc, radius
 `0.2 √N` m) on a platform behind a 0.15 m step (x ≥ 0.5 m), like ants building a living ramp. The
 step is higher than the sphere radius, so no sphere can climb it alone, and the last sphere needs
@@ -196,13 +196,13 @@ a partner already on the platform to pull it up. Arena walls are raised to 0.5 m
 Courses: `swarm.Course` (step faces and rises) and `random_course` (1 to 3 steps) through the
 `course` option of `SphereSwarmStepEnv` (default: the single step, so default episodes are
 unchanged). MOSAIC splits the climb into three skills (roll, climb, pull). Each skill has a small
-world-action model (`swarm_wam.SkillWAM`), trained on scripted skill data and on skill-chaining
-data. A scheduler (`swarm_plan.SkillScheduler`) runs the skills in parallel lanes over subsets of
+world-action model (`skills.wam.SkillWAM`), trained on scripted skill data and on skill-chaining
+data. A scheduler (`skills.scheduler.SkillScheduler`) runs the skills in parallel lanes over subsets of
 spheres. It chooses the plan by the makespan predicted with steps-to-go effect models
 (`SkillValue`), replans level by level, and pulls back up any sphere that fell off the platform.
 Each skill call carries the frame of its step, so skills learned on one step run on any course.
 
-`swarm_modular.SwarmWM` predicts the next state of every sphere from the states, actions, links and
+`skills.world_model.SwarmWM` predicts the next state of every sphere from the states, actions, links and
 skill calls (architecture in the [overview figure](#model-overview)).
 
 ## Installation
@@ -220,7 +220,7 @@ the ffmpeg binary bundled by `imageio-ffmpeg` (no system ffmpeg needed).
 ## Quick start
 
 ```python
-from modular_sphere.swarm import SwarmClimbPolicy, parallel_env
+from modular_sphere.envs.swarm import SwarmClimbPolicy, parallel_env
 
 env = parallel_env(n_spheres=4)
 policy = SwarmClimbPolicy(4)
@@ -264,7 +264,7 @@ The scripted policy is then learned from state (extra `torch`), with one command
 uv run python -m modular_sphere.tools.train_swarm --spheres 4 --out-dir data/swarm
 ```
 
-1. `swarm_data.collect`: expert episodes with DART noise (noisy execution, clean labels).
+1. `data.swarm.collect`: expert episodes with DART noise (noisy execution, clean labels).
 2. `SwarmPolicy`: one decentralised network shared by all spheres (Deep Sets over the others),
    behaviour cloning then DAgger rounds where the learner drives and the expert relabels.
 3. `collect(random_prob=...)`: exploration episodes where spheres hold random actions, then an
@@ -308,7 +308,7 @@ steps on average, faster on 42 and slower on 1 (exact sign test p < 1e-4).
   others climb over it one by one, and the last climber pulls the base up from the platform edge.
 
 ```python
-from modular_sphere.swarm import SwarmClimbPolicy, parallel_env
+from modular_sphere.envs.swarm import SwarmClimbPolicy, parallel_env
 
 env = parallel_env(n_spheres=4)
 policy = SwarmClimbPolicy(4)
@@ -335,7 +335,7 @@ env = gym.make(modular_sphere.ENV_ID)  # "ModularSphere/Reach-v0"
 # Image observations: gym.wrappers.AddRenderObservation(gym.make(..., render_mode="rgb_array"))
 ```
 
-`ModularSphere/Course-L{1..5}-v0` (`modular_sphere.courses.SphereCourseEnv`): same sphere, same
+`ModularSphere/Course-L{1..5}-v0` (`modular_sphere.envs.courses.SphereCourseEnv`): same sphere, same
 action, goal drawn in the finish zone (x ∈ [1.4, 1.9] m), levels built on the arena with
 `mujoco.MjSpec`, increasing difficulty:
 
@@ -432,7 +432,7 @@ imported.
 windows of the evaluation set. Provided references: `oracle` (ground truth), `linear` (ridge
 regression on deltas), `constant-velocity` (no physics), `mlp` (`torch` extra).
 
-`MLPWorldModel` (`modular_sphere.torch_world_model`) follows the one-step dynamics model of PETS
+`MLPWorldModel` (`modular_sphere.world_models.mlp`) follows the one-step dynamics model of PETS
 (Chua et al., 2018) and MBPO (Janner et al., 2019): a SiLU MLP predicting the normalized delta
 `obs[t+1] − obs[t]`, trained with MSE (AdamW, cosine schedule), rolled out autoregressively;
 `save`/`load` as a PyTorch checkpoint. Deviation from these references: a single deterministic

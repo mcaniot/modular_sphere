@@ -26,7 +26,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from modular_sphere.swarm_modular import Episodes, fit, load_wm, position_errors, windows
+from modular_sphere.skills.episodes import Episodes
+from modular_sphere.skills.world_model import fit, load_wm, position_errors, windows
 
 OUT = Path(__file__).resolve().parents[3] / "data/swarm/modular"
 ARMS = {  # arm: (checkpoint stem without seed, trainable part)

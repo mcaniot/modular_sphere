@@ -2,7 +2,7 @@
 
 import sys
 
-from modular_sphere.swarm_skills import SKILLS, collect_skill
+from modular_sphere.skills.core import SKILLS, collect_skill
 
 n = int(sys.argv[1]) if len(sys.argv) > 1 else 30
 for name in SKILLS:
