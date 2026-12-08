@@ -162,11 +162,9 @@ def evaluate_world_model(
     ]
     e, t = np.array(windows).T
     steps = t[:, None] + np.arange(1, h + 1)
-    pred, links = model.rollout(
-        data.spheres[e, t], data.links[e, t], data.actions[e[:, None], t[:, None] + np.arange(h)]
-    )
-    target, target_links = data.spheres[e[:, None], steps], data.links[e[:, None], steps]
     x0 = data.spheres[e, t]
+    pred, links = model.rollout(x0, data.links[e, t], data.actions[e[:, None], steps - 1])
+    target, target_links = data.spheres[e[:, None], steps], data.links[e[:, None], steps]
     off = ~np.eye(data.links.shape[-1], dtype=bool)  # the diagonal is never a link
     out = {}
     for k in sorted(horizons):

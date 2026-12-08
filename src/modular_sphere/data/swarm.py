@@ -1,7 +1,7 @@
 """Swarm trajectory datasets: scripted-expert collection with DART noise and DAgger relabelling.
 
-Every swarm task is first solved by a scripted approach (``swarm.SwarmClimbPolicy``) and then
-learned: this module produces the data for the world model and for imitation.
+Every swarm task is first solved by a scripted approach (``experts.swarm_climb.SwarmClimbPolicy``)
+and then learned: this module produces the data for the world model and for imitation.
 
 - Noise injection follows DART (Laskey et al., 2017): the executed action is the expert action plus
   Gaussian noise on the continuous channels (fx, fy, lift), the label is the clean expert action,
@@ -23,8 +23,7 @@ state and zero actions; ``valid[e, t]`` marks real transitions):
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, fields
-from pathlib import Path
+from dataclasses import dataclass
 
 import numpy as np
 from numpy.typing import NDArray
@@ -53,7 +52,6 @@ class SwarmDataset(ArrayDataset):
     @property
     def n_spheres(self) -> int:
         return self.spheres.shape[2]
-
 
 
 def empty_arrays(n_episodes: int, horizon: int, n_spheres: int, obs_dim: int) -> dict[str, Array]:

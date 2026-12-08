@@ -6,13 +6,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `world_models.evaluate` rejects horizons below 1 (`0` silently reported the longest horizon).
+- `SwarmVecEnv` closes the parent's copy of each worker pipe, so a crashed worker raises
+  `EOFError` instead of hanging.
+- `eval_gui --policy waypoint` without a course level and `--horizon 0` exit with a usage
+  error instead of `KeyError` / `ZeroDivisionError`.
+- `SphereCourseEnv.set_from_obs` checks the 13-D shape before touching the simulator.
+- `nn.mlp(..., layers=0)` builds a single linear layer instead of failing on a shape mismatch.
+
 ### Changed
 
 - **BREAKING**: package reorganised into subpackages `envs`, `experts`, `data`, `world_models`,
   `learning`, `skills`, `viz` (old flat modules `env`, `swarm`, `swarm_torch`, `swarm_modular`,
   ... removed; Gymnasium IDs, CLI and checkpoint formats unchanged). Shared torch helpers in
   `modular_sphere.nn`; one training loop, MLP builder, device resolution and npz dataset base
-  (`data.base.ArrayDataset`) instead of copies; `load_wm` loads with `weights_only=True`.
+  (`data.base.ArrayDataset`) instead of copies; `load_wm` loads with `weights_only=True`. Swarm learners now fall back to
+  the default device with a warning on an unknown or unavailable device (as `MLPWorldModel`).
 - Architecture figure redrawn as a transformer world-model diagram (inputs, encoders, stacked
   per-skill SetNets, link-biased masked attention, unroll) with attention-mask panels.
 - Research-inspired shared figure style, readable panel layouts, redundant MOSAIC highlighting,

@@ -254,7 +254,8 @@ def improve_with_ppo(
     log: list[dict[str, float]] = []
     for it in range(iterations):
         pick = torch.randint(e_idx.numel(), (batch_size,), generator=gen).to(dev)
-        x, lk, g = sph[e_idx[pick], t_idx[pick]], links[e_idx[pick], t_idx[pick]], goal[e_idx[pick]]
+        e, s = e_idx[pick], t_idx[pick]
+        x, lk, g = sph[e, s], links[e, s], goal[e]
         buf: dict[str, list[torch.Tensor]] = {k: [] for k in ("x", "lk", "obs", "c", "a", "lp")}
         rewards, alives, success = [], [], torch.zeros(batch_size, device=dev)
         alive = torch.ones(batch_size, device=dev)

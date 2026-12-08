@@ -121,6 +121,7 @@ class SwarmVecEnv:
             args = (child, n_spheres, envs_per_worker, TRAIN_SEED * (w + 1), time_penalty)
             proc = ctx.Process(target=_worker, args=args, daemon=True)
             proc.start()
+            child.close()  # else a dead worker blocks recv() forever (no EOFError)
             self._conns.append(parent)
             self._procs.append(proc)
 
@@ -213,9 +214,10 @@ def train_mappo(
 ) -> list[dict[str, float]]:
     """Improve ``policy`` in place with MAPPO on ``vec`` (time penalty set on the vec env).
 
-    ``callback(iteration, metrics)`` runs after each update (evaluation, checkpoints). Metrics:
-    mean reward per step, finished episodes, their success rate and length, policy std, critic
-    loss and the clip fraction.
+    ``callback(iteration, metrics)`` runs after each update (evaluation, checkpoints; evaluate on a
+    separate ``SwarmVecEnv``: ``evaluate`` turns auto-reset off on its ``vec``). Metrics: mean
+    reward per step, finished episodes, their success rate and length, policy std, critic loss and
+    the clip fraction.
     """
     torch.manual_seed(seed)
     dev, n = policy.device, vec.n

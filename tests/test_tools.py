@@ -153,3 +153,16 @@ def test_eval_gui_viewer_closed_between_episodes(monkeypatch):
 class _GhostModel:
     def rollout(self, obs0, actions):
         return obs0[:, None]
+
+
+def test_course_set_from_obs_checks_shape():
+    env = eval_gui.make_env(1)
+    with pytest.raises(ValueError):
+        env.set_from_obs(np.zeros(OBS_DIM - 2))
+
+
+@pytest.mark.parametrize("argv", [["--policy", "waypoint"], ["--horizon", "0"]])
+def test_eval_gui_rejects_bad_args(monkeypatch, argv):
+    monkeypatch.setattr(sys, "argv", ["eval_gui", *argv])
+    with pytest.raises(SystemExit):
+        eval_gui.main()

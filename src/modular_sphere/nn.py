@@ -24,7 +24,7 @@ def mlp(d_in: int, d_out: int, hidden: int, layers: int = 2) -> nn.Sequential:
     blocks: list[nn.Module] = []
     for a, b in itertools.pairwise(dims):
         blocks += [nn.Linear(a, b), nn.SiLU()]
-    return nn.Sequential(*blocks, nn.Linear(hidden, d_out))
+    return nn.Sequential(*blocks, nn.Linear(dims[-1], d_out))
 
 
 def resolve_device(device: str | None = None) -> torch.device:
@@ -45,9 +45,9 @@ def resolve_device(device: str | None = None) -> torch.device:
 
 
 def fit_epochs(params: Iterable[nn.Parameter], n: int,
-                batch_loss: Callable[[torch.Tensor], torch.Tensor], epochs: int, lr: float,
-                batch_size: int, seed: int, device: torch.device, weight_decay: float = 1e-5,
-                clip: float | None = None) -> list[float]:  # fmt: skip
+               batch_loss: Callable[[torch.Tensor], torch.Tensor], epochs: int, lr: float,
+               batch_size: int, seed: int, device: torch.device, weight_decay: float = 1e-5,
+               clip: float | None = None) -> list[float]:  # fmt: skip
     """AdamW with cosine decay over ``epochs`` seeded shuffles of ``n`` samples;
     ``batch_loss(idx)`` is the mean loss of a batch. Returns the mean loss of each epoch."""
     if n == 0:
@@ -103,7 +103,7 @@ class Learner:
 
     @classmethod
     def load(cls, path: str, device: str | None = None) -> Self:
-        ckpt = torch.load(path, map_location=resolve_device(device), weights_only=True)
+        ckpt = torch.load(path, map_location="cpu", weights_only=True)
         model = cls._from_config(ckpt, device)
         model.net.load_state_dict(ckpt["state"])
         model.stats = {k: v.to(model.device) for k, v in ckpt["stats"].items()}

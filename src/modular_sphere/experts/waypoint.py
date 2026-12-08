@@ -18,6 +18,7 @@ class WaypointPolicy:
     KV = 3.0
     BRAKE = 0.6
     FINAL_SPEED = 0.8
+    DAMPING = 0.69  # viscous damping feed-forward [N s/m]
 
     def __init__(self, level: int | Level) -> None:
         self.level = LEVELS[level] if isinstance(level, int) else level
@@ -41,4 +42,4 @@ class WaypointPolicy:
         err = target - pos
         dist = max(float(np.linalg.norm(err)), 1e-9)
         v_des = vmax * err / dist * min(1.0, dist / self.BRAKE)
-        return np.clip(self.KV * (v_des - vel) + 0.69 * v_des, -1.0, 1.0)
+        return np.clip(self.KV * (v_des - vel) + self.DAMPING * v_des, -1.0, 1.0)

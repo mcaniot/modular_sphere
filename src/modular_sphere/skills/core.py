@@ -29,7 +29,7 @@ from numpy.typing import NDArray
 from modular_sphere.data.swarm import SwarmDataset, empty_arrays, record
 from modular_sphere.envs.swarm import ACT_DIM, STEP_H, STEP_X, SphereSwarmStepEnv
 from modular_sphere.experts.swarm_climb import SwarmClimbPolicy
-from modular_sphere.learning.policy import imitation_loss, squash
+from modular_sphere.learning.policy import squash
 from modular_sphere.nn import fit_epochs, mlp
 from modular_sphere.world_models.graph import SwarmWorldModel
 
@@ -214,8 +214,8 @@ class _SkillNet(torch.nn.Module):
         self.mean.copy_(f.mean(0))
         self.std.copy_(f.std(0).clamp(min=STD_FLOOR))
         return fit_epochs(self.net.parameters(), f.shape[0],
-                           lambda idx: self._loss(self(f[idx]), y[idx]),
-                           epochs, lr, batch_size, seed, f.device)  # fmt: skip
+                          lambda idx: self._loss(self(f[idx]), y[idx]),
+                          epochs, lr, batch_size, seed, f.device)  # fmt: skip
 
     def save(self, path: str) -> None:
         torch.save({"n_agents": self.n_agents, "hidden": self.hidden,
@@ -249,7 +249,11 @@ class SkillPrior(_SkillNet):
         return squash(self._raw(feats).unflatten(-1, (self.n_agents, ACT_DIM)))
 
     def _loss(self, out: torch.Tensor, y: torch.Tensor) -> torch.Tensor:
-        return imitation_loss(out, y).mean()
+        mse = ((out[..., :3] - y[..., :3]) ** 2).mean()
+        bce = torch.nn.functional.binary_cross_entropy_with_logits(
+            out[..., 3], (y[..., 3] > 0).float()
+        )
+        return mse + bce
 
     def fit(self, data: SwarmDataset, calls: list[SkillCall], epochs: int = 30,
             lr: float = 1e-3, batch_size: int = 1024, seed: int = 0) -> list[float]:  # fmt: skip

@@ -3,7 +3,6 @@ scored by a learned world model or by the simulator (oracle)."""
 
 from __future__ import annotations
 
-from collections import deque
 from collections.abc import Callable
 
 import mujoco
@@ -11,21 +10,23 @@ import numpy as np
 import torch
 from numpy.typing import NDArray
 
-from modular_sphere.envs.swarm import Course, SphereSwarmStepEnv
+from modular_sphere.envs.swarm import ACT_DIM, Course, SphereSwarmStepEnv
 from modular_sphere.skills.core import (
     SkillCall,
     SkillValue,
     skill_features,
     swarm_action,
 )
-from modular_sphere.skills.episodes import MAX_FACES, sphere_context
+from modular_sphere.skills.episodes import course_faces, sphere_context
 from modular_sphere.skills.scheduler import Executor, ExecutorFactory, SkillScheduler
-from modular_sphere.skills.wam import SkillWAM
+from modular_sphere.skills.wam import SkillWAM, WAMController
 from modular_sphere.skills.world_model import SwarmWM
 
 Array = NDArray[np.float64]
 # cost (K,) of end states (K, N, 9) with links (K, N, N) for a call; lower is better
 Objective = Callable[[SkillCall, torch.Tensor, torch.Tensor], torch.Tensor]
+# replaces ``WMVerifier.score``: (call, act (K, H, N, 4), spheres, links) -> cost (K,)
+Scorer = Callable[[SkillCall, torch.Tensor, Array, NDArray[np.bool_]], torch.Tensor]
 
 
 class WMVerifier:
@@ -49,16 +50,12 @@ class WMVerifier:
         self.course: Course | None = None
         self.last: Array | None = None
         self.overrides = 0  # executed candidates other than the policy's
-        # replaces ``score`` (for example a simulator oracle): (call, act, spheres, links) -> (K,)
-        self.scorer: Callable[[SkillCall, torch.Tensor, Array, NDArray[np.bool_]],
-                              torch.Tensor] | None = None  # fmt: skip
+        self.scorer: Scorer | None = None  # for example ``simulator_scorer``
         # replaces the value as cost of the end states, e.g. ``progress_cost``
         self.objective: Objective | None = None
 
     def _faces(self) -> torch.Tensor:
-        c = Course() if self.course is None else self.course
-        f = np.full((MAX_FACES, 3), np.nan)
-        f[: len(c.faces)] = [(x, c.floor(i), c.rises[i]) for i, x in enumerate(c.faces)]
+        f = course_faces(Course() if self.course is None else self.course)
         return torch.as_tensor(f, dtype=torch.float32, device=self.wm.stats.device)
 
     @torch.no_grad()
@@ -83,7 +80,7 @@ class WMVerifier:
         off[0] = 0.0
         cand[..., :3] = (cand[..., :3] + off).clamp(-1.0, 1.0)
         cand[..., 3] = torch.where(cand[..., 3] > 0, 1.0, -1.0)  # as executed (swarm_action)
-        last = np.zeros((n, 4)) if self.last is None else self.last
+        last = np.zeros((n, ACT_DIM)) if self.last is None else self.last
         act = torch.as_tensor(last, dtype=torch.float32, device=dev).repeat(kk, h, 1, 1)
         act[:, :, ag] = cand
         return cand, act
@@ -94,9 +91,7 @@ class WMVerifier:
         """Predicted steps to go (K,) of the call after the swarm actions (K, H, N, 4)."""
         x = self.predict(act, spheres, links)
         lk = torch.as_tensor(links, device=x.device).expand(len(x), *links.shape)
-        if self.objective is not None:
-            return self.objective(call, x, lk)
-        return self.values[call.name](skill_features(call, x, lk))
+        return _cost(self.values, self.objective, call, x, lk)
 
     @torch.no_grad()
     def predict(self, act: torch.Tensor, spheres: Array, links: NDArray[np.bool_]) -> torch.Tensor:
@@ -107,8 +102,8 @@ class WMVerifier:
         calls = {i: r.call for i, r in self.scheduler.runs.items()}
         ctx = {}
         for key, v in sphere_context(calls, n).items():
-            t = torch.as_tensor(v, device=dev)
-            ctx[key] = (t.float() if key in ("ref", "rise") else t).expand(kk, *v.shape)
+            val = torch.as_tensor(v, device=dev)
+            ctx[key] = (val.float() if key in ("ref", "rise") else val).expand(kk, *v.shape)
         ctx["links"] = torch.as_tensor(links, device=dev).expand(kk, n, n)
         ctx["faces"] = self._faces().expand(kk, -1, -1)
         x = torch.as_tensor(spheres, dtype=torch.float32, device=dev).repeat(kk, 1, 1)
@@ -120,24 +115,24 @@ class WMVerifier:
         """WAM executors (newest chunk) whose chunks pass through ``choose``."""
 
         def make(call: SkillCall, n: int) -> Executor:
-            wam = wams[call.name]
-            hist: deque[torch.Tensor] = deque(maxlen=wam.history)
-            dev = wam.feat_mean.device
+            ctrl = WAMController(wams[call.name], call, n, ensemble=None)
 
-            @torch.no_grad()
             def act(obs: list[Array], spheres: Array, links: NDArray[np.bool_]) -> Array:
-                x = torch.as_tensor(spheres, dtype=torch.float32, device=dev)
-                f = skill_features(call, x, torch.as_tensor(links, device=dev))
-                if not hist:
-                    hist.extend([f] * wam.history)
-                hist.append(f)
-                _, chunk = wam(torch.stack(list(hist))[None])
-                a = self.choose(call, chunk[0].to(self.wm.stats.device), spheres, links)
+                chunk = ctrl.chunk(spheres, links).to(self.wm.stats.device)
+                a = self.choose(call, chunk, spheres, links)
                 return swarm_action(n, call.agents, a.cpu().numpy())
 
             return act
 
         return make
+
+
+def _cost(values: dict[str, SkillValue], objective: Objective | None, call: SkillCall,
+          x: torch.Tensor, links: torch.Tensor) -> torch.Tensor:  # fmt: skip
+    """Cost (K,) of end states: ``objective`` when set, else the skill's steps to go."""
+    if objective is not None:
+        return objective(call, x, links)
+    return values[call.name](skill_features(call, x, links))
 
 
 def simulator_rollouts(env: SphereSwarmStepEnv, act: torch.Tensor) -> tuple[Array, Array]:
@@ -163,19 +158,14 @@ def simulator_rollouts(env: SphereSwarmStepEnv, act: torch.Tensor) -> tuple[Arra
 
 
 def simulator_scorer(env: SphereSwarmStepEnv, values: dict[str, SkillValue],
-                     objective: Objective | None = None
-                     ) -> Callable[[SkillCall, torch.Tensor, Array, NDArray[np.bool_]],
-                                   torch.Tensor]:  # fmt: skip
+                     objective: Objective | None = None) -> Scorer:  # fmt: skip
     """``WMVerifier.scorer`` with the simulator as world model (an oracle upper bound)."""
 
     def score(call: SkillCall, act: torch.Tensor, spheres: Array, links: NDArray[np.bool_]
               ) -> torch.Tensor:  # fmt: skip
         x, lk = simulator_rollouts(env, act)
         xt = torch.as_tensor(x, dtype=torch.float32, device=act.device)
-        lt = torch.as_tensor(lk, device=act.device)
-        if objective is not None:
-            return objective(call, xt, lt)
-        return values[call.name](skill_features(call, xt, lt))
+        return _cost(values, objective, call, xt, torch.as_tensor(lk, device=act.device))
 
     return score
 

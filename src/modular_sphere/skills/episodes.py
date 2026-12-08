@@ -11,7 +11,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from modular_sphere.data.base import ArrayDataset
-from modular_sphere.envs.swarm import Course, SphereSwarmStepEnv
+from modular_sphere.envs.swarm import ACT_DIM, Course, SphereSwarmStepEnv
 from modular_sphere.skills.core import SkillCall
 from modular_sphere.skills.scheduler import SkillScheduler
 
@@ -20,6 +20,22 @@ SKILL_IDS = {"idle": 0, "roll": 1, "climb": 2, "pull": 3}
 N_CATS = 2 * len(SKILL_IDS)  # skill id * 2 + role in the call
 MAX_FACES = 3
 STEP_KEYS = ("links", "cat", "ref", "rise", "group")
+
+
+def _slot(items: list[Any], item: Any) -> int:
+    """Index of ``item`` in ``items`` by identity, appended first if new."""
+    if not any(item is x for x in items):
+        items.append(item)
+    return next(k for k, x in enumerate(items) if x is item)
+
+
+def course_faces(course: Course) -> Array:
+    """(face x, floor in front, rise) of each step face, nan padded to ``MAX_FACES`` rows."""
+    f = np.full((MAX_FACES, 3), np.nan)
+    f[: len(course.faces)] = [
+        (x, course.floor(k), course.rises[k]) for k, x in enumerate(course.faces)
+    ]
+    return f
 
 
 def call_ref(call: SkillCall) -> Array:
@@ -68,9 +84,7 @@ def record_episode(sched: SkillScheduler, seed: int, course: Course | None = Non
             act = perturb(act)
         row = np.full(sched.n, -1)
         for i, run in sched.runs.items():
-            if not any(run is r for r in runs):
-                runs.append(run)
-            row[i] = next(k for k, r in enumerate(runs) if r is run)
+            row[i] = _slot(runs, run)
         obs, _, _, _, infos = env.step(dict(zip(env.possible_agents, act, strict=True)))
         info = infos[env.possible_agents[0]]
         sp = env.spheres()
@@ -78,11 +92,9 @@ def record_episode(sched: SkillScheduler, seed: int, course: Course | None = Non
         acts.append(act)
         lks.append(links)
         rows.append(row)
-    c = env.course
-    faces = [(f, c.floor(k), c.rises[k]) for k, f in enumerate(c.faces)]
     return {"x": np.stack(xs), "a": np.stack(acts), "l": np.stack(lks), "c": np.stack(rows),
             "calls": [r.call for r in runs], "ok": bool(info["is_success"]),
-            "faces": np.array(faces)}  # fmt: skip
+            "faces": course_faces(env.course)}  # fmt: skip
 
 
 class HeldNoise:
@@ -109,7 +121,7 @@ def pad_episodes(eps: list[dict[str, Any]]) -> Episodes:
     e, t, n = len(eps), max(len(d["a"]) for d in eps), eps[0]["x"].shape[1]
     out = Episodes(
         spheres=np.zeros((e, t + 1, n, 9)),
-        actions=np.zeros((e, t, n, 4)),
+        actions=np.zeros((e, t, n, ACT_DIM)),
         links=np.zeros((e, t, n, n), dtype=bool),
         valid=np.zeros((e, t), dtype=bool),
         cat=np.zeros((e, t, n), dtype=np.int64),
@@ -123,15 +135,13 @@ def pad_episodes(eps: list[dict[str, Any]]) -> Episodes:
         k = len(d["a"])
         out.spheres[i, : k + 1], out.spheres[i, k + 1 :] = d["x"], d["x"][-1]
         out.actions[i, :k], out.links[i, :k], out.valid[i, :k] = d["a"], d["l"], True
-        out.faces[i, : len(d["faces"])] = d["faces"]
-        for s in range(k):
-            for a, c in enumerate(d["c"][s]):
-                if c < 0:
-                    continue
-                call = d["calls"][c]
-                ref = call_ref(call)
-                out.cat[i, s, a] = 2 * SKILL_IDS[call.name] + call.agents.index(a)
-                out.ref[i, s, a], out.rise[i, s, a], out.group[i, s, a] = ref[:3], ref[3], c
+        out.faces[i] = d["faces"]
+        for s, a in np.argwhere(d["c"] >= 0):
+            c = d["c"][s, a]
+            call = d["calls"][c]
+            ref = call_ref(call)
+            out.cat[i, s, a] = 2 * SKILL_IDS[call.name] + call.agents.index(a)
+            out.ref[i, s, a], out.rise[i, s, a], out.group[i, s, a] = ref[:3], ref[3], c
     return out
 
 
@@ -142,10 +152,8 @@ def sphere_context(calls: dict[int, SkillCall], n: int) -> dict[str, NDArray[Any
     rise, group = np.zeros(n), -1 - np.arange(n)
     ids: list[SkillCall] = []
     for i, call in calls.items():
-        if not any(call is c for c in ids):
-            ids.append(call)
         r = call_ref(call)
         cat[i] = 2 * SKILL_IDS[call.name] + call.agents.index(i)
         ref[i], rise[i] = r[:3], r[3]
-        group[i] = next(k for k, c in enumerate(ids) if c is call)
+        group[i] = _slot(ids, call)
     return {"cat": cat, "ref": ref, "rise": rise, "group": group}

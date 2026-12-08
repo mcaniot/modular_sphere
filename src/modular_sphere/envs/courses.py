@@ -48,8 +48,6 @@ OBS_SLICES: dict[str, slice] = {
     "button": slice(11, 12),  # 1.0 once the pressure plate has been pressed (latched), else 0.0
     "door": slice(12, 13),  # door opening in [0, 1] (0 closed, 1 fully open)
 }
-
-
 OBS_DIM = 13
 START_JITTER = 0.05  # uniform start position noise [m]
 WALL_H = 0.2
@@ -76,11 +74,15 @@ def _box(spec: mujoco.MjSpec, name: str, lo: Any, hi: Any, **kwargs: Any) -> Non
     )
 
 
-def _wall_x(spec: mujoco.MjSpec, name: str, x: float, y0: float, y1: float, h: float = WALL_H):
+def _wall_x(
+    spec: mujoco.MjSpec, name: str, x: float, y0: float, y1: float, h: float = WALL_H
+) -> None:
     _box(spec, name, (x - WALL_T, y0, 0), (x + WALL_T, y1, h), material="wall")
 
 
-def _wall_y(spec: mujoco.MjSpec, name: str, y: float, x0: float, x1: float, h: float = WALL_H):
+def _wall_y(
+    spec: mujoco.MjSpec, name: str, y: float, x0: float, x1: float, h: float = WALL_H
+) -> None:
     _box(spec, name, (x0, y - WALL_T, 0), (x1, y + WALL_T, h), material="wall")
 
 
@@ -173,6 +175,10 @@ def _gate(spec: mujoco.MjSpec, wall_x: float, yc: float, button: tuple[float, fl
     )
 
 
+BUTTON_L4 = (-1.3, 1.3)  # Level 4: button position (x, y)
+BUTTON_L5 = (-1.3, 1.3)  # Level 5: same button position as L4 (reuses L4 gate layout)
+
+
 def _l1(spec: mujoco.MjSpec) -> None:
     _wall_x(spec, "baffle", 0.0, -2.0, 0.9)
 
@@ -203,10 +209,6 @@ def _l5(spec: mujoco.MjSpec) -> None:
     _wall_x(spec, "div2_a", 0.8, -2.0, 1.4)
     _wall_x(spec, "div2_b", 0.8, 1.8, 2.0)
     _tunnel(spec, "tunnel", 0.5, 1.1, 1.6)
-
-
-BUTTON_L4 = (-1.3, 1.3)  # Level 4: button position (x, y)
-BUTTON_L5 = (-1.3, 1.3)  # Level 5: same button position as L4 (reuses L4 gate layout)
 
 
 @dataclass(frozen=True)
@@ -337,16 +339,9 @@ class SphereCourseEnv(SphereReachEnv):
         return self._get_obs()
 
     def set_from_obs(self, obs: NDArray[np.float64]) -> None:
-        # Extract base observation (11D) for parent class
-        base_obs = np.concatenate(
-            [
-                obs[BASE_OBS_SLICES["pos"]],
-                obs[BASE_OBS_SLICES["vel"]],
-                obs[BASE_OBS_SLICES["ang_vel"]],
-                obs[BASE_OBS_SLICES["goal_rel"]],
-            ]
-        )
-        super().set_from_obs(base_obs)
+        if obs.shape != (OBS_DIM,):
+            raise ValueError(f"obs must have shape ({OBS_DIM},), got {obs.shape}")
+        super().set_from_obs(obs[: BASE_OBS_SLICES["goal_rel"].stop])
         if self._door_qadr is not None:
             qpos = self.data.qpos.copy()
             qpos[self._door_qadr] = obs[OBS_SLICES["door"]][0] * DOOR_TRAVEL

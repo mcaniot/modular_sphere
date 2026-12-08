@@ -28,12 +28,8 @@ class MLPWorldModel:
                  batch_size: int = 1024, lr: float = 1e-3, weight_decay: float = 1e-5,
                  seed: int = 0, device: str | None = None) -> None:  # fmt: skip
         self.hidden, self.layers = hidden, layers
-        self.epochs, self.batch_size, self.lr, self.weight_decay = (
-            epochs,
-            batch_size,
-            lr,
-            weight_decay,
-        )
+        self.epochs, self.batch_size = epochs, batch_size
+        self.lr, self.weight_decay = lr, weight_decay
         self.seed = seed
         self.device = resolve_device(device)
         self.net: nn.Sequential | None = None

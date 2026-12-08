@@ -93,7 +93,7 @@ def evaluate(
     Units are the physical ones of each group (m, m/s, rad/s); ``all`` mixes them.
     """
     horizon = max(horizons)
-    if not 1 <= horizon <= dataset.num_steps:
+    if not 1 <= min(horizons) <= horizon <= dataset.num_steps:
         raise ValueError(f"horizons must be in [1, {dataset.num_steps}], got {horizons}")
     starts = range(0, dataset.num_steps - horizon + 1, stride)
     obs0 = np.concatenate([dataset.obs[:, t] for t in starts])
