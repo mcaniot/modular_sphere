@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from modular_sphere.swarm import SphereSwarmStepEnv, obs_slices
+from modular_sphere.envs.swarm import SphereSwarmStepEnv, obs_slices
 
 sl = obs_slices(4)
 for h in (0.02, 0.04, 0.06):

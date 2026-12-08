@@ -3,7 +3,7 @@
 A world-action model predicts, from a short history, both the future of the scene and the chunk of
 actions that produces it, with the action tokens attending to the predicted future (GR00T 2,
 NVIDIA 2026; Cosmos Policy, ICLR 2026). Here the "scene" is the target-relative state of the
-spheres involved in a skill (``swarm_skills.skill_features``), so the model is a small transformer
+spheres involved in a skill (``skills.core.skill_features``), so the model is a small transformer
 instead of a video model. Action chunks and a history window follow ACT (Zhao et al., 2023), which
 also handles the non-Markovian phase latch of the skill controllers.
 
@@ -20,9 +20,11 @@ import torch
 from numpy.typing import NDArray
 from torch import nn
 
-from modular_sphere.swarm import ACT_DIM, SphereSwarmStepEnv
-from modular_sphere.swarm_data import SwarmDataset, empty_arrays
-from modular_sphere.swarm_skills import (
+from modular_sphere.data.swarm import SwarmDataset, empty_arrays
+from modular_sphere.envs.swarm import ACT_DIM, SphereSwarmStepEnv
+from modular_sphere.learning.policy import imitation_loss, squash
+from modular_sphere.nn import fit_epochs
+from modular_sphere.skills.core import (
     MAX_SKILL_STEPS,
     SKILL_AGENTS,
     STD_FLOOR,
@@ -33,8 +35,7 @@ from modular_sphere.swarm_skills import (
     sample_start,
     skill_features,
     swarm_action,
-)  # fmt: skip
-from modular_sphere.swarm_torch import _fit_epochs, imitation_loss, squash
+)
 
 Array = NDArray[np.float64]
 
@@ -128,8 +129,8 @@ class SkillWAM(nn.Module):
             noisy = h + scale * torch.randn_like(h)
             return self.loss(noisy, fut[idx], act[idx], mask[idx], frame_weight, h[:, -1:])
 
-        return _fit_epochs(self.parameters(), hist.shape[0], noisy_loss, epochs, lr, batch_size,
-                           seed, dev, weight_decay=1e-4, clip=1.0)  # fmt: skip
+        return fit_epochs(self.parameters(), hist.shape[0], noisy_loss, epochs, lr, batch_size,
+                          seed, dev, weight_decay=1e-4, clip=1.0)  # fmt: skip
 
     def loss(self, hist: torch.Tensor, fut: torch.Tensor, act: torch.Tensor, mask: torch.Tensor,
              frame_weight: float, last: torch.Tensor) -> torch.Tensor:  # fmt: skip
@@ -164,8 +165,9 @@ class WAMController:
         self.t = 0
 
     @torch.no_grad()
-    def act(self, spheres: Array, links: NDArray[np.bool_]) -> Array:
-        """Actions (N, 4) from the true sphere states (N, 9) and links (N, N)."""
+    def chunk(self, spheres: Array, links: NDArray[np.bool_]) -> torch.Tensor:
+        """Next action chunk (H, A, 4) of the call's spheres, after appending the features of the
+        true sphere states (N, 9) and links (N, N) to the history."""
         dev = self.wam.feat_mean.device
         x = torch.as_tensor(spheres, dtype=torch.float32, device=dev)
         f = skill_features(self.call, x, torch.as_tensor(links, device=dev))
@@ -173,9 +175,16 @@ class WAMController:
             self.hist.extend([f] * self.wam.history)
         self.hist.append(f)
         _, chunk = self.wam(torch.stack(list(self.hist))[None])
-        self.chunks.append((self.t, chunk[0]))
+        return chunk[0]
+
+    @torch.no_grad()
+    def act(self, spheres: Array, links: NDArray[np.bool_]) -> Array:
+        """Actions (N, 4) from the true sphere states (N, 9) and links (N, N)."""
+        dev = self.wam.feat_mean.device
+        c = self.chunk(spheres, links)
+        self.chunks.append((self.t, c))
         if self.ensemble is None:
-            a = chunk[0, 0]
+            a = c[0]
         else:
             # the deque keeps the last ``chunk`` chunks: each still covers the current step
             ages = [self.t - t0 for t0, _ in self.chunks]

@@ -1,11 +1,9 @@
 import numpy as np
 import pytest
 
-from modular_sphere.swarm import STEP_H, STEP_X, Course, SphereSwarmStepEnv
-
-torch = pytest.importorskip("torch")
-
-from modular_sphere.swarm_plan import (  # noqa: E402
+from modular_sphere.envs.swarm import STEP_H, STEP_X, Course, SphereSwarmStepEnv
+from modular_sphere.skills.core import MAX_SKILL_STEPS, SKILLS, SkillPrior, SkillValue
+from modular_sphere.skills.scheduler import (
     DYNAMICS_FRICTION,
     DYNAMICS_MASS,
     LANE_Y,
@@ -25,8 +23,7 @@ from modular_sphere.swarm_plan import (  # noqa: E402
     segments_to_data,
     wam_executor,
 )
-from modular_sphere.swarm_skills import MAX_SKILL_STEPS, SKILLS, SkillPrior, SkillValue  # noqa: E402
-from modular_sphere.swarm_wam import SkillWAM  # noqa: E402
+from modular_sphere.skills.wam import SkillWAM
 
 N_AGENTS = {"roll": 1, "climb": 2, "pull": 2}
 

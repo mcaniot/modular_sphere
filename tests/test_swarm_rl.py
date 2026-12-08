@@ -3,13 +3,11 @@ import threading
 
 import numpy as np
 import pytest
+import torch
 
-from modular_sphere.swarm import obs_slices
-
-torch = pytest.importorskip("torch")
-
-from modular_sphere.swarm_rl import SwarmVecEnv, _worker, evaluate, train_mappo  # noqa: E402
-from modular_sphere.swarm_torch import SwarmPolicy  # noqa: E402
+from modular_sphere.envs.swarm import obs_slices
+from modular_sphere.learning.mappo import SwarmVecEnv, _worker, evaluate, train_mappo
+from modular_sphere.learning.policy import SwarmPolicy
 
 
 def _policy(n):

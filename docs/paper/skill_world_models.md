@@ -101,7 +101,7 @@ All references were checked against arXiv metadata on 2026-11-21.
 
 ### 3.1 Environment
 
-`SphereSwarmStepEnv` (`src/modular_sphere/swarm.py`), MuJoCo [17] physics (4.0.1), PettingZoo [18]
+`SphereSwarmStepEnv` (`src/modular_sphere/envs/swarm.py`), MuJoCo [17] physics (4.0.1), PettingZoo [18]
 parallel API.
 
 *Table 1. Simulation contract for the linked-sphere benchmark.*

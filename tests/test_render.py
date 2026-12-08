@@ -6,9 +6,10 @@ import imageio
 import numpy as np
 import pytest
 
-from modular_sphere import SphereReachEnv, render
+from modular_sphere import SphereReachEnv
 from modular_sphere.cli import main
-from modular_sphere.render import make_renderer
+from modular_sphere.viz import render
+from modular_sphere.viz.render import make_renderer
 
 
 @pytest.fixture(scope="module")
@@ -46,8 +47,7 @@ def test_cli_record(tmp_path, capsys):
 
 FILAMENT_SMOKE = """
 from modular_sphere import SphereReachEnv
-from modular_sphere import render
-from modular_sphere.render import make_renderer
+from modular_sphere.viz.render import make_renderer
 env = SphereReachEnv(); env.reset(seed=0)
 r = make_renderer("filament", env.model, 160, 90)
 img = r.render(env.data, "overview"); r.close()

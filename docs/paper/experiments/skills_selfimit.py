@@ -15,16 +15,16 @@ from pathlib import Path
 
 import numpy as np
 
-from modular_sphere.swarm import SphereSwarmStepEnv
-from modular_sphere.swarm_data import SwarmDataset
-from modular_sphere.swarm_skills import (
+from modular_sphere.data.swarm import SwarmDataset
+from modular_sphere.envs.swarm import SphereSwarmStepEnv
+from modular_sphere.skills.core import (
     MAX_SKILL_STEPS,
     SkillCall,
     SkillController,
     place,
     sample_start,
 )
-from modular_sphere.swarm_wam import SkillWAM, WAMController, rollout_skill, select_elite
+from modular_sphere.skills.wam import SkillWAM, WAMController, rollout_skill, select_elite
 
 device, name = sys.argv[1], sys.argv[2]
 kw = dict(a.split("=") for a in sys.argv[3:])

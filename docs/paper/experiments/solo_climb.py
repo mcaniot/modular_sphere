@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from modular_sphere.swarm import STEP_X, SphereSwarmStepEnv
+from modular_sphere.envs.swarm import STEP_X, SphereSwarmStepEnv
 
 for h in (0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.08, 0.1):
     env = SphereSwarmStepEnv(n_spheres=2, step_height=h, max_steps=200)

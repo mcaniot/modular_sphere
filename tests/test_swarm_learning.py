@@ -4,23 +4,19 @@ import sys
 
 import numpy as np
 import pytest
+import torch
 
-from modular_sphere.swarm_data import SwarmDataset, collect, run_episodes
-
-torch = pytest.importorskip("torch")
-
-from modular_sphere.swarm_torch import (  # noqa: E402
-    SwarmPolicy,
-    SwarmWorldModel,
+from modular_sphere.data.swarm import SwarmDataset, collect, run_episodes
+from modular_sphere.learning.imagination import (
     _bernoulli_kl,
-    evaluate_policy,
-    evaluate_world_model,
     improve_in_imagination,
     improve_with_ppo,
     local_obs,
     task_reward,
 )
-from modular_sphere.tools import train_swarm as ts  # noqa: E402
+from modular_sphere.learning.policy import SwarmPolicy, evaluate_policy
+from modular_sphere.tools import train_swarm as ts
+from modular_sphere.world_models.graph import SwarmWorldModel, evaluate_world_model
 
 # smallest end-to-end pipeline without DAgger
 TINY = dict(n_spheres=2, episodes=4, val_episodes=1, wm_epochs=1, bc_epochs=1, dagger_betas=(),

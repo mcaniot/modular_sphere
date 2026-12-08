@@ -1,7 +1,7 @@
 """Swarm trajectory datasets: scripted-expert collection with DART noise and DAgger relabelling.
 
-Every swarm task is first solved by a scripted approach (``swarm.SwarmClimbPolicy``) and then
-learned: this module produces the data for the world model and for imitation.
+Every swarm task is first solved by a scripted approach (``experts.swarm_climb.SwarmClimbPolicy``)
+and then learned: this module produces the data for the world model and for imitation.
 
 - Noise injection follows DART (Laskey et al., 2017): the executed action is the expert action plus
   Gaussian noise on the continuous channels (fx, fy, lift), the label is the clean expert action,
@@ -23,13 +23,14 @@ state and zero actions; ``valid[e, t]`` marks real transitions):
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, fields
-from pathlib import Path
+from dataclasses import dataclass
 
 import numpy as np
 from numpy.typing import NDArray
 
-from modular_sphere.swarm import ACT_DIM, SphereSwarmStepEnv, SwarmClimbPolicy
+from modular_sphere.data.base import ArrayDataset
+from modular_sphere.envs.swarm import ACT_DIM, SphereSwarmStepEnv
+from modular_sphere.experts.swarm_climb import SwarmClimbPolicy
 
 Array = NDArray[np.float64]
 ObsDict = dict[str, Array]
@@ -37,7 +38,7 @@ Policy = Callable[[ObsDict], ObsDict]
 
 
 @dataclass
-class SwarmDataset:
+class SwarmDataset(ArrayDataset):
     spheres: Array
     links: NDArray[np.bool_]
     obs: Array
@@ -51,21 +52,6 @@ class SwarmDataset:
     @property
     def n_spheres(self) -> int:
         return self.spheres.shape[2]
-
-    def save(self, path: str | Path) -> None:
-        Path(path).parent.mkdir(parents=True, exist_ok=True)
-        np.savez_compressed(path, **{f.name: getattr(self, f.name) for f in fields(self)})
-
-    @classmethod
-    def load(cls, path: str | Path) -> SwarmDataset:
-        with np.load(path) as data:
-            return cls(**{f.name: data[f.name] for f in fields(cls)})
-
-    @classmethod
-    def concat(cls, parts: list[SwarmDataset]) -> SwarmDataset:
-        return cls(
-            **{f.name: np.concatenate([getattr(p, f.name) for p in parts]) for f in fields(cls)}
-        )
 
 
 def empty_arrays(n_episodes: int, horizon: int, n_spheres: int, obs_dim: int) -> dict[str, Array]:

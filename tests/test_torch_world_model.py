@@ -1,12 +1,10 @@
 import numpy as np
 import pytest
 
-pytest.importorskip("torch")
-
 from modular_sphere.cli import main
-from modular_sphere.dataset import collect
-from modular_sphere.torch_world_model import MLPWorldModel
-from modular_sphere.world_model import ConstantVelocityModel, WorldModel, evaluate
+from modular_sphere.data.trajectories import collect
+from modular_sphere.world_models.base import ConstantVelocityModel, WorldModel, evaluate
+from modular_sphere.world_models.mlp import MLPWorldModel
 
 
 @pytest.fixture(scope="module")

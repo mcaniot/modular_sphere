@@ -4,11 +4,11 @@ model's open-loop prediction from the last real state, re-anchored every ``--hor
 The error printed at each re-anchor is the predicted-vs-real position distance after ``horizon``
 steps of the same actions (the open-loop error that matters for planning).
 
-Usage:
-    python eval_gui.py --model models/mlp_world_model.pt                   # reach task, viewer
-    python eval_gui.py --level 2 --model models/mlp_world_model_course_l2.pt
-    python eval_gui.py --model models/mlp_world_model.pt --record eval.mp4  # headless MP4
-    python eval_gui.py --level 3                                            # policy only, no model
+Usage (``python -m modular_sphere.tools.eval_gui ...``):
+    --model models/mlp_world_model.pt                    # reach task, viewer
+    --level 2 --model models/mlp_world_model_course_l2.pt
+    --model models/mlp_world_model.pt --record eval.mp4  # headless MP4
+    --level 3                                            # policy only, no model
 """
 
 from __future__ import annotations
@@ -21,8 +21,9 @@ import mujoco
 import mujoco.viewer
 import numpy as np
 
-from modular_sphere.courses import LEVELS, SphereCourseEnv, WaypointPolicy
-from modular_sphere.env import OBS_SLICES, SphereReachEnv
+from modular_sphere.envs.courses import LEVELS, SphereCourseEnv
+from modular_sphere.envs.reach import OBS_SLICES, SphereReachEnv
+from modular_sphere.experts.waypoint import WaypointPolicy
 
 Policy = Callable[[np.ndarray], np.ndarray]
 GHOST_RGBA = np.array([0.2, 0.6, 1.0, 0.4], dtype=np.float32)
@@ -51,11 +52,11 @@ def make_policy(
 def load_model(path: str | None, obs_dim: int):
     if path is None:
         return None
-    from modular_sphere.torch_world_model import MLPWorldModel
+    from modular_sphere.world_models.mlp import MLPWorldModel
 
     model = MLPWorldModel.load(path)
-    if model.net is not None and model.net[-1].out_features != obs_dim:
-        dim = model.net[-1].out_features
+    dim = None if model.net is None else model.net[-1].out_features
+    if dim is not None and dim != obs_dim:
         raise SystemExit(f"{path} predicts {dim}-D observations, env has {obs_dim}-D")
     return model
 
@@ -67,7 +68,7 @@ def episode(
     obs, _ = env.reset(seed=seed)
     ghost = obs.copy() if model is not None else None
     errors: list[float] = []
-    success = False
+    success, t = False, 0
     for t in range(1, steps + 1):
         action = act(obs)
         if ghost is not None:
@@ -114,10 +115,10 @@ def run_viewer(env: SphereReachEnv, run: Callable[[int], Iterator], seed: int) -
 
 
 def record(env: SphereReachEnv, run: Callable[[int], Iterator], seed: int, path: str) -> None:
-    from modular_sphere.render import write_mp4
+    from modular_sphere.viz.render import write_mp4
 
     frames = []
-    with mujoco.Renderer(env.model, 600, 800) as renderer:
+    with mujoco.Renderer(env.model, height=600, width=800) as renderer:
         for _, ghost, _ in run(seed):
             renderer.update_scene(env.data, "overview")
             draw_ghost(renderer.scene, ghost)
@@ -148,6 +149,10 @@ def main() -> None:
     )
     parser.add_argument("--record", metavar="MP4", help="render one episode headless to this file")
     args = parser.parse_args()
+    if args.policy == "waypoint" and not args.level:
+        parser.error("--policy waypoint needs a course --level (1-5)")
+    if args.horizon < 1:
+        parser.error("--horizon must be >= 1")
 
     env = make_env(args.level)
     act, reset_policy = make_policy(

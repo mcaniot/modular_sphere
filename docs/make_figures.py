@@ -11,8 +11,9 @@ import imageio.v2 as imageio
 import mujoco
 import numpy as np
 
-from modular_sphere.courses import LEVELS, SphereCourseEnv, WaypointPolicy
-from modular_sphere.env import SphereReachEnv
+from modular_sphere.envs.courses import LEVELS, SphereCourseEnv
+from modular_sphere.envs.reach import SphereReachEnv
+from modular_sphere.experts.waypoint import WaypointPolicy
 
 OUT = Path(__file__).parent / "images"
 

@@ -7,8 +7,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from modular_sphere.swarm import SphereSwarmStepEnv
-from modular_sphere.swarm_skills import (
+from modular_sphere.envs.swarm import SphereSwarmStepEnv
+from modular_sphere.skills.core import (
     MAX_SKILL_STEPS,
     SKILLS,
     SkillCall,
@@ -20,7 +20,7 @@ from modular_sphere.swarm_skills import (
     sample_start,
     skill_features,
 )
-from modular_sphere.swarm_torch import SwarmWorldModel
+from modular_sphere.world_models.graph import SwarmWorldModel
 
 device, n_eps = sys.argv[1], int(sys.argv[2])
 kw = {k: float(v) for k, v in (a.split("=") for a in sys.argv[3:])}

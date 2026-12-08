@@ -8,8 +8,8 @@ import json
 from typing import Any
 
 from modular_sphere import __version__
-from modular_sphere.dataset import TrajectoryDataset, collect
-from modular_sphere.world_model import (
+from modular_sphere.data.trajectories import TrajectoryDataset, collect
+from modular_sphere.world_models.base import (
     ConstantVelocityModel,
     LinearDeltaModel,
     MuJoCoOracleModel,
@@ -20,7 +20,7 @@ from modular_sphere.world_model import (
 
 def _mlp() -> Any:
     try:
-        from modular_sphere.torch_world_model import MLPWorldModel
+        from modular_sphere.world_models.mlp import MLPWorldModel
     except ImportError as err:
         raise SystemExit("model 'mlp' needs PyTorch: pip install 'modular-sphere[torch]'") from err
     return MLPWorldModel()
@@ -85,11 +85,11 @@ def main(argv: list[str] | None = None) -> None:
 
     args = parser.parse_args(argv)
     if args.command == "teleop":
-        from modular_sphere.teleop import main as teleop
+        from modular_sphere.viz.teleop import main as teleop
 
         teleop(args.seed)
     elif args.command == "record":
-        from modular_sphere.render import record
+        from modular_sphere.viz.render import record
 
         n = record(args.out, args.renderer, args.camera, args.policy, args.seed, args.steps,
                    args.width, args.height)  # fmt: skip

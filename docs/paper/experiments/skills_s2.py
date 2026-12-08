@@ -5,9 +5,9 @@ import sys
 import time
 from pathlib import Path
 
-from modular_sphere.swarm_data import SwarmDataset
-from modular_sphere.swarm_skills import SKILLS, collect_skill
-from modular_sphere.swarm_torch import SwarmWorldModel, evaluate_world_model
+from modular_sphere.data.swarm import SwarmDataset
+from modular_sphere.skills.core import SKILLS, collect_skill
+from modular_sphere.world_models.graph import SwarmWorldModel, evaluate_world_model
 
 device = sys.argv[1]
 out = Path(__file__).resolve().parents[3] / "data/swarm/skills"

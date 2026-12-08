@@ -1,7 +1,7 @@
 import mujoco.viewer
 
-from modular_sphere import teleop
-from modular_sphere.env import SphereReachEnv
+from modular_sphere.envs.reach import SphereReachEnv
+from modular_sphere.viz import teleop
 
 
 class _FakeViewer:

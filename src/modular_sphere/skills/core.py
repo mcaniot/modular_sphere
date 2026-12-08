@@ -26,15 +26,12 @@ import numpy as np
 import torch
 from numpy.typing import NDArray
 
-from modular_sphere.swarm import (
-    ACT_DIM,
-    STEP_H,
-    STEP_X,
-    SphereSwarmStepEnv,
-    SwarmClimbPolicy,
-)
-from modular_sphere.swarm_data import SwarmDataset, empty_arrays, record
-from modular_sphere.swarm_torch import SwarmWorldModel, _fit_epochs, _mlp, squash
+from modular_sphere.data.swarm import SwarmDataset, empty_arrays, record
+from modular_sphere.envs.swarm import ACT_DIM, STEP_H, STEP_X, SphereSwarmStepEnv
+from modular_sphere.experts.swarm_climb import SwarmClimbPolicy
+from modular_sphere.learning.policy import squash
+from modular_sphere.nn import fit_epochs, mlp
+from modular_sphere.world_models.graph import SwarmWorldModel
 
 Array = NDArray[np.float64]
 SKILLS = ("roll", "climb", "pull")
@@ -201,7 +198,7 @@ class _SkillNet(torch.nn.Module):
         super().__init__()
         self.n_agents, self.hidden = n_agents, hidden
         dim = feature_dim(n_agents)
-        self.net = _mlp(dim, out_dim, hidden)
+        self.net = mlp(dim, out_dim, hidden)
         self.register_buffer("mean", torch.zeros(dim))
         self.register_buffer("std", torch.ones(dim))
 
@@ -216,9 +213,9 @@ class _SkillNet(torch.nn.Module):
         torch.manual_seed(seed)
         self.mean.copy_(f.mean(0))
         self.std.copy_(f.std(0).clamp(min=STD_FLOOR))
-        return _fit_epochs(self.net.parameters(), f.shape[0],
-                           lambda idx: self._loss(self(f[idx]), y[idx]),
-                           epochs, lr, batch_size, seed, f.device)  # fmt: skip
+        return fit_epochs(self.net.parameters(), f.shape[0],
+                          lambda idx: self._loss(self(f[idx]), y[idx]),
+                          epochs, lr, batch_size, seed, f.device)  # fmt: skip
 
     def save(self, path: str) -> None:
         torch.save({"n_agents": self.n_agents, "hidden": self.hidden,

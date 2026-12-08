@@ -15,7 +15,8 @@ from pathlib import Path
 import numpy as np
 from scipy.stats import binomtest
 
-from modular_sphere.swarm_modular import SKILL_IDS, Episodes, windows
+from modular_sphere.skills.episodes import SKILL_IDS, Episodes
+from modular_sphere.skills.world_model import windows
 
 OUT = Path(__file__).resolve().parents[3] / "data/swarm/modular"
 kw = dict(a.split("=") for a in sys.argv[1:])

@@ -16,11 +16,11 @@ arena of ``sphere_arena.xml``, goal drawn uniformly in the level's final zone:
    MuJoCo slide joint driven by a position actuator whose target the env sets from the latch.
 5. combination: plate -> door -> bridge over a low wall -> tunnel -> goal.
 
-Observation: the 11 D base observation of :mod:`modular_sphere.env` plus ``button`` and ``door``
-(see ``OBS_SLICES``); both are 0 on levels without a gate. Action space, dynamics, reward and
-success criterion are those of :class:`SphereReachEnv` (reward is distance-to-goal shaped and does
-not know about walls: it is a local, not a global, shaping). Episodes are longer than the base
-200 steps on the harder levels (``Level.max_steps``).
+Observation: the 11 D base observation of :mod:`modular_sphere.envs.reach` plus ``button`` and
+``door`` (see ``OBS_SLICES``); both are 0 on levels without a gate. Action space, dynamics,
+reward and success criterion are those of :class:`SphereReachEnv` (reward is distance-to-goal
+shaped and does not know about walls: it is a local, not a global, shaping). Episodes are longer
+than the base 200 steps on the harder levels (``Level.max_steps``).
 
 Sources checked (no existing task-variant library fits): ``mujoco.MjSpec`` (4.0.1, installed
 stubs/docstrings) edits the base arena procedurally (``add_geom``, ``add_body``, ``add_joint``,
@@ -40,8 +40,8 @@ import numpy as np
 from gymnasium import spaces
 from numpy.typing import NDArray
 
-from modular_sphere.env import MODEL_PATH, SphereReachEnv
-from modular_sphere.env import OBS_SLICES as BASE_OBS_SLICES
+from modular_sphere.envs.reach import MODEL_PATH, SphereReachEnv
+from modular_sphere.envs.reach import OBS_SLICES as BASE_OBS_SLICES
 
 OBS_SLICES: dict[str, slice] = {
     **BASE_OBS_SLICES,
@@ -49,7 +49,6 @@ OBS_SLICES: dict[str, slice] = {
     "door": slice(12, 13),  # door opening in [0, 1] (0 closed, 1 fully open)
 }
 OBS_DIM = 13
-
 START_JITTER = 0.05  # uniform start position noise [m]
 WALL_H = 0.2
 WALL_T = 0.05  # half thickness
@@ -65,7 +64,6 @@ DOOR_KP = 200.0
 BUTTON_RADIUS = 0.15  # sphere centre must be this close to the plate centre
 _BUTTON_OFF = (0.95, 0.8, 0.1, 1.0)
 _BUTTON_ON = (0.2, 0.85, 0.3, 1.0)
-
 Waypoint = tuple[float, float, float, float]  # x, y, switch tolerance [m], max speed [m/s]
 
 
@@ -76,11 +74,15 @@ def _box(spec: mujoco.MjSpec, name: str, lo: Any, hi: Any, **kwargs: Any) -> Non
     )
 
 
-def _wall_x(spec: mujoco.MjSpec, name: str, x: float, y0: float, y1: float, h: float = WALL_H):
+def _wall_x(
+    spec: mujoco.MjSpec, name: str, x: float, y0: float, y1: float, h: float = WALL_H
+) -> None:
     _box(spec, name, (x - WALL_T, y0, 0), (x + WALL_T, y1, h), material="wall")
 
 
-def _wall_y(spec: mujoco.MjSpec, name: str, y: float, x0: float, x1: float, h: float = WALL_H):
+def _wall_y(
+    spec: mujoco.MjSpec, name: str, y: float, x0: float, x1: float, h: float = WALL_H
+) -> None:
     _box(spec, name, (x0, y - WALL_T, 0), (x1, y + WALL_T, h), material="wall")
 
 
@@ -173,6 +175,10 @@ def _gate(spec: mujoco.MjSpec, wall_x: float, yc: float, button: tuple[float, fl
     )
 
 
+BUTTON_L4 = (-1.3, 1.3)  # Level 4: button position (x, y)
+BUTTON_L5 = (-1.3, 1.3)  # Level 5: same button position as L4 (reuses L4 gate layout)
+
+
 def _l1(spec: mujoco.MjSpec) -> None:
     _wall_x(spec, "baffle", 0.0, -2.0, 0.9)
 
@@ -203,10 +209,6 @@ def _l5(spec: mujoco.MjSpec) -> None:
     _wall_x(spec, "div2_a", 0.8, -2.0, 1.4)
     _wall_x(spec, "div2_b", 0.8, 1.8, 2.0)
     _tunnel(spec, "tunnel", 0.5, 1.1, 1.6)
-
-
-BUTTON_L4 = (-1.3, 1.3)  # Level 4: button position (x, y)
-BUTTON_L5 = (-1.3, 1.3)  # Level 5: same button position as L4 (reuses L4 gate layout)
 
 
 @dataclass(frozen=True)
@@ -337,54 +339,11 @@ class SphereCourseEnv(SphereReachEnv):
         return self._get_obs()
 
     def set_from_obs(self, obs: NDArray[np.float64]) -> None:
-        # Extract base observation (11D) for parent class
-        base_obs = np.concatenate(
-            [
-                obs[BASE_OBS_SLICES["pos"]],
-                obs[BASE_OBS_SLICES["vel"]],
-                obs[BASE_OBS_SLICES["ang_vel"]],
-                obs[BASE_OBS_SLICES["goal_rel"]],
-            ]
-        )
-        super().set_from_obs(base_obs)
+        if obs.shape != (OBS_DIM,):
+            raise ValueError(f"obs must have shape ({OBS_DIM},), got {obs.shape}")
+        super().set_from_obs(obs[: BASE_OBS_SLICES["goal_rel"].stop])
         if self._door_qadr is not None:
             qpos = self.data.qpos.copy()
             qpos[self._door_qadr] = obs[OBS_SLICES["door"]][0] * DOOR_TRAVEL
             self.set_state(qpos, self.data.qvel)
         self._set_pressed(bool(obs[OBS_SLICES["button"]][0] > 0.5))
-
-
-class WaypointPolicy:
-    """Velocity-tracking waypoint follower using only the observation and the level waypoints.
-
-    Desired velocity points at the next waypoint (slowing down within ``BRAKE`` of it); the force
-    is a proportional velocity feedback plus the feed-forward of the viscous damping.
-    """
-
-    KV = 3.0
-    BRAKE = 0.6
-    FINAL_SPEED = 0.8
-
-    def __init__(self, level: int | Level) -> None:
-        self.level = LEVELS[level] if isinstance(level, int) else level
-        self.reset()
-
-    def reset(self) -> None:
-        self._i = 0
-
-    def act(self, obs: NDArray[np.float64]) -> NDArray[np.float64]:
-        pos, vel = obs[OBS_SLICES["pos"]][:2], obs[OBS_SLICES["vel"]][:2]
-        wps = self.level.waypoints
-        while (
-            self._i < len(wps)
-            and np.linalg.norm(np.asarray(wps[self._i][:2]) - pos) < wps[self._i][2]
-        ):
-            self._i += 1
-        if self._i < len(wps):
-            target, vmax = np.asarray(wps[self._i][:2]), wps[self._i][3]
-        else:
-            target, vmax = pos + obs[OBS_SLICES["goal_rel"]], self.FINAL_SPEED
-        err = target - pos
-        dist = max(float(np.linalg.norm(err)), 1e-9)
-        v_des = vmax * err / dist * min(1.0, dist / self.BRAKE)
-        return np.clip(self.KV * (v_des - vel) + 0.69 * v_des, -1.0, 1.0)

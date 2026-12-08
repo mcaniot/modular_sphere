@@ -27,19 +27,16 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from modular_sphere.swarm import STEP_X, Course, random_course
-from modular_sphere.swarm_modular import (
-    Episodes,
-    HeldNoise,
-    SwarmWM,
-    fit,
-    pad_episodes,
-    position_errors,
-    record_episode,
-    windows,
+from modular_sphere.envs.swarm import STEP_X, Course, random_course
+from modular_sphere.skills.core import SKILLS, SkillValue
+from modular_sphere.skills.episodes import Episodes, HeldNoise, pad_episodes, record_episode
+from modular_sphere.skills.scheduler import (
+    EffectModel,
+    SkillScheduler,
+    perturb_dynamics,
+    script_executor,
 )
-from modular_sphere.swarm_plan import EffectModel, SkillScheduler, perturb_dynamics, script_executor
-from modular_sphere.swarm_skills import SKILLS, SkillValue
+from modular_sphere.skills.world_model import SwarmWM, fit, position_errors, windows
 
 ROOT = Path(__file__).resolve().parents[3] / "data/swarm"
 OUT = ROOT / "modular"

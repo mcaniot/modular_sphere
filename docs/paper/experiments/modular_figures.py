@@ -104,7 +104,8 @@ def rmse(e, axis=None):
 def scene():
     import mujoco
 
-    from modular_sphere.swarm import STEP_X, SphereSwarmStepEnv, SwarmClimbPolicy
+    from modular_sphere.envs.swarm import STEP_X, SphereSwarmStepEnv
+    from modular_sphere.experts.swarm_climb import SwarmClimbPolicy
 
     env = SphereSwarmStepEnv(4)
     obs, _ = env.reset(seed=3)
@@ -159,10 +160,11 @@ def gifs(seed=600003):
     """Scripted climb of the single step, and MOSAIC (learned WAM executors) on a random course."""
     import mujoco
 
-    from modular_sphere.swarm import SphereSwarmStepEnv, SwarmClimbPolicy, random_course
-    from modular_sphere.swarm_plan import EffectModel, SkillScheduler, wam_executor
-    from modular_sphere.swarm_skills import SKILLS, SkillValue
-    from modular_sphere.swarm_wam import SkillWAM
+    from modular_sphere.envs.swarm import SphereSwarmStepEnv, random_course
+    from modular_sphere.experts.swarm_climb import SwarmClimbPolicy
+    from modular_sphere.skills.core import SKILLS, SkillValue
+    from modular_sphere.skills.scheduler import EffectModel, SkillScheduler, wam_executor
+    from modular_sphere.skills.wam import SkillWAM
 
     cam = mujoco.MjvCamera()
     cam.lookat[:] = (0.1, 0.0, 0.0)

@@ -33,9 +33,11 @@ import torch
 from numpy.typing import NDArray
 from torch import nn
 
-from modular_sphere.swarm import SphereSwarmStepEnv, moving_fraction, obs_slices
-from modular_sphere.swarm_data import stack_obs
-from modular_sphere.swarm_torch import SwarmPolicy, _mlp, _ppo_dist
+from modular_sphere.data.swarm import stack_obs
+from modular_sphere.envs.swarm import SphereSwarmStepEnv, moving_fraction, obs_slices
+from modular_sphere.learning.imagination import ppo_dist
+from modular_sphere.learning.policy import SwarmPolicy
+from modular_sphere.nn import mlp
 
 Array = NDArray[np.float64]
 TRAIN_SEED = 1_000_000  # first reset seed of worker 0; worker w starts at TRAIN_SEED * (w + 1)
@@ -119,6 +121,7 @@ class SwarmVecEnv:
             args = (child, n_spheres, envs_per_worker, TRAIN_SEED * (w + 1), time_penalty)
             proc = ctx.Process(target=_worker, args=args, daemon=True)
             proc.start()
+            child.close()  # else a dead worker blocks recv() forever (no EOFError)
             self._conns.append(parent)
             self._procs.append(proc)
 
@@ -211,14 +214,15 @@ def train_mappo(
 ) -> list[dict[str, float]]:
     """Improve ``policy`` in place with MAPPO on ``vec`` (time penalty set on the vec env).
 
-    ``callback(iteration, metrics)`` runs after each update (evaluation, checkpoints). Metrics:
-    mean reward per step, finished episodes, their success rate and length, policy std, critic
-    loss and the clip fraction.
+    ``callback(iteration, metrics)`` runs after each update (evaluation, checkpoints; evaluate on a
+    separate ``SwarmVecEnv``: ``evaluate`` turns auto-reset off on its ``vec``). Metrics: mean
+    reward per step, finished episodes, their success rate and length, policy std, critic loss and
+    the clip fraction.
     """
     torch.manual_seed(seed)
     dev, n = policy.device, vec.n
     obs, state = vec.reset()
-    critic = _mlp(state.shape[1], 1, hidden).to(dev)
+    critic = mlp(state.shape[1], 1, hidden).to(dev)
     log_std_p = nn.Parameter(torch.full((3,), log_std, device=dev))
     actor_opt = torch.optim.Adam([*policy.net.parameters(), log_std_p], lr=lr)
     critic_opt = torch.optim.Adam(critic.parameters(), lr=critic_lr)
@@ -237,7 +241,7 @@ def train_mappo(
         with torch.no_grad():
             for _ in range(horizon):
                 o = t(obs)
-                normal, bern = _ppo_dist(policy.net(o, policy.stats), log_std_p)
+                normal, bern = ppo_dist(policy.net(o, policy.stats), log_std_p)
                 cont, att = normal.sample(), bern.sample()
                 logp = normal.log_prob(cont).sum(-1) + bern.log_prob(att)
                 act = torch.cat([cont, att[..., None] * 2 - 1], -1).cpu().numpy()
@@ -279,7 +283,7 @@ def train_mappo(
                 count += 1
                 if it < critic_warmup:
                     continue
-                normal, bern = _ppo_dist(policy.net(o_all[idx], policy.stats), log_std_p)
+                normal, bern = ppo_dist(policy.net(o_all[idx], policy.stats), log_std_p)
                 a = a_all[idx]
                 logp = normal.log_prob(a[..., :3]).sum(-1) + bern.log_prob(a[..., 3])
                 ratio = (logp - lp_all[idx]).exp()  # per agent, (B, N)

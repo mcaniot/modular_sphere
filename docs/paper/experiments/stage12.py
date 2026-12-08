@@ -6,10 +6,10 @@ from pathlib import Path
 
 import numpy as np
 
-from modular_sphere.swarm import STEP_H
-from modular_sphere.swarm_data import expert_steps
-from modular_sphere.swarm_rl import SwarmVecEnv, evaluate, train_mappo
-from modular_sphere.swarm_torch import SwarmPolicy, _PolicyNet
+from modular_sphere.data.swarm import expert_steps
+from modular_sphere.envs.swarm import STEP_H
+from modular_sphere.learning.mappo import SwarmVecEnv, evaluate, train_mappo
+from modular_sphere.learning.policy import PolicyNet, SwarmPolicy
 
 
 def main():
@@ -27,7 +27,7 @@ def main():
     ev_vec = SwarmVecEnv(N, n_workers=1, envs_per_worker=20)
     pol = SwarmPolicy.load(str(out / "dagger.pt"), "cpu")  # observation statistics only
     init = kw.pop("init", None)
-    pol.net = _PolicyNet(N, pol.hidden)
+    pol.net = PolicyNet(N, pol.hidden)
     if init:
         pol = SwarmPolicy.load(str(out / init), "cpu")
     height, streak = h0, [0]

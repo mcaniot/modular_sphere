@@ -8,11 +8,11 @@ import numpy as np
 import pytest
 
 from modular_sphere.cli import _build_model
-from modular_sphere.courses import OBS_DIM
-from modular_sphere.dataset import TrajectoryDataset
+from modular_sphere.data.trajectories import TrajectoryDataset
+from modular_sphere.envs.courses import OBS_DIM
 from modular_sphere.tools import collect_courses, eval_gui
 from modular_sphere.tools.collect_courses import collect_course_data
-from modular_sphere.world_model import LinearDeltaModel
+from modular_sphere.world_models.base import LinearDeltaModel
 
 
 def test_collect_course_data_shapes():
@@ -43,7 +43,7 @@ def test_build_model_rejects_foreign_modules(spec):
 
 
 def test_build_model_accepts_package_factory():
-    model = _build_model("modular_sphere.world_model:LinearDeltaModel", 0.05)
+    model = _build_model("modular_sphere.world_models.base:LinearDeltaModel", 0.05)
     assert isinstance(model, LinearDeltaModel)
 
 
@@ -76,7 +76,7 @@ def test_eval_gui_record(tmp_path, monkeypatch):
 
 
 def test_eval_gui_load_model_checks_obs_dim(tmp_path):
-    torch_wm = pytest.importorskip("modular_sphere.torch_world_model")
+    torch_wm = pytest.importorskip("modular_sphere.world_models.mlp")
     model = torch_wm.MLPWorldModel(hidden=8, epochs=1, device="cpu")
     model.fit(collect_course_data(level=1, num_episodes=1, steps=5, seed=0))
     model.save(tmp_path / "m.pt")
@@ -153,3 +153,16 @@ def test_eval_gui_viewer_closed_between_episodes(monkeypatch):
 class _GhostModel:
     def rollout(self, obs0, actions):
         return obs0[:, None]
+
+
+def test_course_set_from_obs_checks_shape():
+    env = eval_gui.make_env(1)
+    with pytest.raises(ValueError):
+        env.set_from_obs(np.zeros(OBS_DIM - 2))
+
+
+@pytest.mark.parametrize("argv", [["--policy", "waypoint"], ["--horizon", "0"]])
+def test_eval_gui_rejects_bad_args(monkeypatch, argv):
+    monkeypatch.setattr(sys, "argv", ["eval_gui", *argv])
+    with pytest.raises(SystemExit):
+        eval_gui.main()

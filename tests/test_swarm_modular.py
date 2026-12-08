@@ -4,24 +4,25 @@ import numpy as np
 import pytest
 import torch
 
-from modular_sphere.swarm import Course
-from modular_sphere.swarm_modular import (
-    KINDS,
+from modular_sphere.envs.swarm import Course
+from modular_sphere.skills.core import SkillCall
+from modular_sphere.skills.episodes import (
     SKILL_IDS,
     Episodes,
     HeldNoise,
+    pad_episodes,
+    record_episode,
+)
+from modular_sphere.skills.scheduler import SkillScheduler, script_executor
+from modular_sphere.skills.verifier import progress_cost, simulator_rollouts
+from modular_sphere.skills.world_model import (
+    KINDS,
     SwarmWM,
     fit,
-    pad_episodes,
     position_errors,
-    progress_cost,
-    record_episode,
-    simulator_rollouts,
     unroll_loss,
     windows,
 )
-from modular_sphere.swarm_plan import SkillScheduler, script_executor
-from modular_sphere.swarm_skills import SkillCall
 
 
 class _ConstEffect:
@@ -114,7 +115,7 @@ def test_unknown_kind_is_rejected():
 
 
 def test_call_ref_uses_the_roll_target_or_the_step_face():
-    from modular_sphere.swarm_modular import call_ref
+    from modular_sphere.skills.episodes import call_ref
 
     roll = SkillCall("roll", (0,), np.array([0.3, -0.2]), face=1.0, floor=0.1, rise=0.12)
     climb = SkillCall("climb", (0, 1), np.array([0.0, 0.4]), face=1.0, floor=0.1, rise=0.12)
@@ -160,7 +161,7 @@ def test_progress_cost_is_zero_at_the_termination_event():
 
 
 def test_simulator_rollouts_restore_the_state_exactly():
-    from modular_sphere.swarm import SphereSwarmStepEnv
+    from modular_sphere.envs.swarm import SphereSwarmStepEnv
 
     env = SphereSwarmStepEnv(n_spheres=2)
     env.reset(seed=0)
@@ -205,8 +206,8 @@ def test_record_episode_applies_dynamics_and_perturbation():
 
 @pytest.fixture(scope="module")
 def verifier_parts(episodes, tmp_path_factory):
-    from modular_sphere.swarm_skills import SKILLS, SkillValue
-    from modular_sphere.swarm_wam import SkillWAM
+    from modular_sphere.skills.core import SKILLS, SkillValue
+    from modular_sphere.skills.wam import SkillWAM
 
     n_agents = {"roll": 1, "climb": 2, "pull": 2}
     model = SwarmWM("modular", 16, 1, 2)
@@ -220,7 +221,7 @@ def verifier_parts(episodes, tmp_path_factory):
 
 
 def _run_verified(verifier, wams, steps=6):
-    from modular_sphere.swarm import SphereSwarmStepEnv
+    from modular_sphere.envs.swarm import SphereSwarmStepEnv
 
     env = SphereSwarmStepEnv(n_spheres=4)
     sched = SkillScheduler(4, _ConstEffect(), verifier.executor(wams), seed=0)
@@ -238,7 +239,8 @@ def _run_verified(verifier, wams, steps=6):
 
 
 def test_wm_verifier_selects_among_candidates_with_a_world_model(verifier_parts):
-    from modular_sphere.swarm_modular import WMVerifier, load_wm
+    from modular_sphere.skills.verifier import WMVerifier
+    from modular_sphere.skills.world_model import load_wm
 
     path, values, wams = verifier_parts
     wm = load_wm(path)
@@ -256,8 +258,8 @@ def test_wm_verifier_selects_among_candidates_with_a_world_model(verifier_parts)
 
 @pytest.mark.parametrize("objective", [None, progress_cost])
 def test_simulator_scorer_ranks_rollouts_in_mujoco(verifier_parts, objective):
-    from modular_sphere.swarm import SphereSwarmStepEnv
-    from modular_sphere.swarm_modular import simulator_scorer
+    from modular_sphere.envs.swarm import SphereSwarmStepEnv
+    from modular_sphere.skills.verifier import simulator_scorer
 
     env = SphereSwarmStepEnv(n_spheres=4)
     env.reset(seed=0)
@@ -271,7 +273,7 @@ def test_simulator_scorer_ranks_rollouts_in_mujoco(verifier_parts, objective):
 
 
 def test_sphere_context_shares_the_group_of_a_call_and_counts_params():
-    from modular_sphere.swarm_modular import sphere_context
+    from modular_sphere.skills.episodes import sphere_context
 
     pull = SkillCall("pull", (2, 0), np.array([0.0, 0.1]))
     ctx = sphere_context({0: pull, 2: pull}, 3)
@@ -281,7 +283,7 @@ def test_sphere_context_shares_the_group_of_a_call_and_counts_params():
 
 
 def test_simulator_rollouts_hold_a_finished_episode():
-    from modular_sphere.swarm import SphereSwarmStepEnv
+    from modular_sphere.envs.swarm import SphereSwarmStepEnv
 
     env = SphereSwarmStepEnv(n_spheres=2)
     env.reset(seed=0)

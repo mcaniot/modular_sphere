@@ -10,7 +10,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
-from modular_sphere.env import ACT_DIM, OBS_DIM, OBS_SLICES, SUCCESS_DIST, SphereReachEnv
+from modular_sphere.envs.reach import ACT_DIM, OBS_SLICES, SUCCESS_DIST, SphereReachEnv
 
 
 @dataclass(frozen=True)
@@ -88,9 +88,17 @@ def collect(
     num_episodes: int, steps: int, seed: int, goal_seeking_ratio: float = 0.5
 ) -> TrajectoryDataset:
     """Roll out exploration policies in ``SphereReachEnv`` without auto-reset."""
+    return explore(SphereReachEnv(), num_episodes, steps, seed, goal_seeking_ratio,
+                   {"env": "ModularSphere/Reach-v0"})  # fmt: skip
+
+
+def explore(env: SphereReachEnv, num_episodes: int, steps: int, seed: int,
+            goal_seeking_ratio: float, metadata: dict[str, Any]) -> TrajectoryDataset:  # fmt: skip
+    """Exploration episodes (``exploration_action``) in ``env``, which is closed afterwards;
+    ``metadata`` is completed with the collection settings."""
     rng = np.random.default_rng(seed)
-    env = SphereReachEnv()
-    obs_buf = np.empty((num_episodes, steps + 1, OBS_DIM))
+    obs_dim = env.observation_space.shape[0]
+    obs_buf = np.empty((num_episodes, steps + 1, obs_dim))
     act_buf = np.empty((num_episodes, steps, ACT_DIM))
     rew_buf = np.empty((num_episodes, steps))
     suc_buf = np.empty((num_episodes, steps), dtype=bool)
@@ -106,7 +114,7 @@ def collect(
             rew_buf[ep, t], suc_buf[ep, t] = reward, success
     env.close()
     metadata = {
-        "env": "ModularSphere/Reach-v0",
+        **metadata,
         "dt": env.dt,
         "seed": seed,
         "steps": steps,

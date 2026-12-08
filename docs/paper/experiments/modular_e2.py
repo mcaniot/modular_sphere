@@ -19,16 +19,12 @@ import mujoco
 import numpy as np
 import torch
 
-from modular_sphere.swarm import Course, SphereSwarmStepEnv, random_course
-from modular_sphere.swarm_modular import (
-    WMVerifier,
-    load_wm,
-    progress_cost,
-    simulator_scorer,
-)
-from modular_sphere.swarm_plan import EffectModel, SkillScheduler, wam_executor
-from modular_sphere.swarm_skills import SKILLS, SkillValue
-from modular_sphere.swarm_wam import SkillWAM
+from modular_sphere.envs.swarm import Course, SphereSwarmStepEnv, random_course
+from modular_sphere.skills.core import SKILLS, SkillValue
+from modular_sphere.skills.scheduler import EffectModel, SkillScheduler, wam_executor
+from modular_sphere.skills.verifier import WMVerifier, progress_cost, simulator_scorer
+from modular_sphere.skills.wam import SkillWAM
+from modular_sphere.skills.world_model import load_wm
 
 ROOT = Path(__file__).resolve().parents[3] / "data/swarm"
 cond, mode = sys.argv[1], sys.argv[2]

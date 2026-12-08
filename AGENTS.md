@@ -6,24 +6,25 @@ for what an agent needs and cannot guess.
 
 ## Layout
 
-- `src/modular_sphere/env.py`: `SphereReachEnv`, `OBS_SLICES`, `OBS_DIM = 11`, `ACT_DIM = 2`.
-- `src/modular_sphere/courses.py`: `SphereCourseEnv` levels 1-5 (`LEVELS`, 13-D obs), `WaypointPolicy`.
-- `src/modular_sphere/swarm.py`: `SphereSwarmStepEnv` (PettingZoo `ParallelEnv`, N spheres,
-  links + lift, whole swarm climbs a step and gathers), `obs_slices(n)`, `gather_radius(n)`,
-  `SwarmClimbPolicy`.
-- `src/modular_sphere/swarm_data.py`: `SwarmDataset`, `collect` (expert + DART noise, DAgger);
-  `swarm_torch.py`: `SwarmWorldModel`, `SwarmPolicy`, `improve_with_ppo`, evaluations.
-- `src/modular_sphere/swarm_skills.py` (skills roll, climb, pull: controllers, priors, values),
-  `swarm_wam.py` (per-skill world-action model), `swarm_plan.py` (parallel skill scheduler),
-  `swarm_modular.py` (per-skill vs monolithic swarm world models, `WMVerifier`, MuJoCo oracle).
-- `src/modular_sphere/assets/sphere_arena.xml`: the only MJCF; courses and swarm edit it with `mujoco.MjSpec`.
-- `src/modular_sphere/world_model.py`: `WorldModel` protocol, baselines, `evaluate`.
-- `src/modular_sphere/torch_world_model.py`: optional PyTorch `MLPWorldModel` (extra `torch`).
-- `src/modular_sphere/dataset.py`: `TrajectoryDataset` (`.npz`), `collect`, `exploration_action`.
-- `src/modular_sphere/render.py`: classic and Filament renderers, `write_mp4`.
-- `src/modular_sphere/cli.py`: `modular-sphere` entry point; `tools/`: `collect_courses`, `eval_gui`,
-  `train_swarm` (expert data -> world model -> BC/DAgger -> PPO in the model -> paired report).
-- `tests/`: one file per module plus `test_error_paths.py`; `docs/make_figures.py` regenerates `docs/images/`.
+- `src/modular_sphere/envs/`: `reach.py` (`SphereReachEnv`, `OBS_SLICES`, `OBS_DIM = 11`, `ACT_DIM = 2`),
+  `courses.py` (`SphereCourseEnv` levels 1-5, `LEVELS`, 13-D obs), `swarm.py` (`SphereSwarmStepEnv`,
+  PettingZoo `ParallelEnv`, N spheres, links + lift, `obs_slices(n)`, `gather_radius(n)`).
+- `experts/`: scripted solutions `WaypointPolicy` (courses), `SwarmClimbPolicy` (swarm).
+- `data/`: `base.py` (`ArrayDataset` npz dataclass), `trajectories.py` (`TrajectoryDataset`, `collect`,
+  `exploration_action`), `swarm.py` (`SwarmDataset`, `collect`: expert + DART noise, DAgger).
+- `nn.py`: shared torch helpers (`mlp`, `resolve_device`, `fit_epochs`, `Learner`).
+- `world_models/`: `base.py` (`WorldModel` protocol, baselines, oracle, `evaluate`), `mlp.py`
+  (`MLPWorldModel`, extra `torch`), `graph.py` (`SwarmWorldModel`, `evaluate_world_model`).
+- `learning/`: `policy.py` (`SwarmPolicy`, BC/DAgger), `imagination.py` (`improve_with_ppo`),
+  `mappo.py` (model-free MAPPO baseline).
+- `skills/`: `core.py` (roll, climb, pull: controllers, priors, values), `wam.py` (world-action
+  model), `scheduler.py` (parallel skill scheduler), `episodes.py` + `world_model.py` (per-skill vs
+  monolithic swarm world models), `verifier.py` (`WMVerifier`, MuJoCo oracle).
+- `viz/`: `render.py` (classic and Filament renderers, `write_mp4`), `teleop.py`.
+- `assets/sphere_arena.xml`: the only MJCF; courses and swarm edit it with `mujoco.MjSpec`.
+- `cli.py`: `modular-sphere` entry point; `tools/`: `collect_courses`, `eval_gui`, `train_swarm`.
+- `tests/`: one file per module plus `test_error_paths.py` (torch tests skipped by `conftest.py`
+  without torch); `docs/make_figures.py` regenerates `docs/images/`.
 - Ignore for search: `.venv/`, `data/`, `models/`, `videos/`, `htmlcov/`, `uv.lock`.
 
 ## Commands
@@ -55,7 +56,7 @@ CI (`.github/workflows/ci.yml`) runs ruff check, ruff format --check and pytest 
 Every new task is first solved by a scripted approach, then that approach must be learned with a
 world model and action learning: expert data with DART noise, a state world model, imitation with
 DAgger, then improvement in the model (PPO on model rollouts with a KL to the imitation policy;
-pattern: `swarm_data`, `swarm_torch`, `tools/train_swarm.py`). Compare learned policies on the
+pattern: `data.swarm`, `world_models.graph`, `learning`, `tools/train_swarm.py`). Compare learned policies on the
 same MuJoCo seeds (exact McNemar on success, speed against the expert).
 
 ## Code style

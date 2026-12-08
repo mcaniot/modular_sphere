@@ -11,8 +11,8 @@ import mujoco
 import numpy as np
 from numpy.typing import NDArray
 
-from modular_sphere.dataset import exploration_action
-from modular_sphere.env import SphereReachEnv
+from modular_sphere.data.trajectories import exploration_action
+from modular_sphere.envs.reach import SphereReachEnv
 
 Frame = NDArray[np.uint8]
 RENDERERS = ("classic", "filament")

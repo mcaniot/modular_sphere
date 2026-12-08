@@ -4,7 +4,8 @@ import time
 
 import numpy as np
 
-from modular_sphere.swarm import SphereSwarmStepEnv, SwarmClimbPolicy, obs_slices
+from modular_sphere.envs.swarm import SphereSwarmStepEnv, obs_slices
+from modular_sphere.experts.swarm_climb import SwarmClimbPolicy
 
 env = SphereSwarmStepEnv(n_spheres=4)
 obs, _ = env.reset(seed=0)

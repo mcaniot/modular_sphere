@@ -8,8 +8,6 @@ references: a single deterministic network instead of a probabilistic ensemble.
 
 from __future__ import annotations
 
-import itertools
-import logging
 from pathlib import Path
 
 import numpy as np
@@ -17,11 +15,10 @@ import torch
 from numpy.typing import NDArray
 from torch import nn
 
-from modular_sphere.dataset import TrajectoryDataset
+from modular_sphere.data.trajectories import TrajectoryDataset
+from modular_sphere.nn import EPS, fit_epochs, mlp, resolve_device
 
 Array = NDArray[np.float64]
-EPS = 1e-6  # Small constant to prevent division by zero in normalization
-logger = logging.getLogger(__name__)
 
 
 class MLPWorldModel:
@@ -31,30 +28,16 @@ class MLPWorldModel:
                  batch_size: int = 1024, lr: float = 1e-3, weight_decay: float = 1e-5,
                  seed: int = 0, device: str | None = None) -> None:  # fmt: skip
         self.hidden, self.layers = hidden, layers
-        self.epochs, self.batch_size, self.lr, self.weight_decay = (
-            epochs,
-            batch_size,
-            lr,
-            weight_decay,
-        )
+        self.epochs, self.batch_size = epochs, batch_size
+        self.lr, self.weight_decay = lr, weight_decay
         self.seed = seed
-        if device is not None and device not in ("cpu", "cuda"):
-            logger.warning(f"Unknown device {device!r}, falling back to default")
-            device = None
-        if device == "cuda" and not torch.cuda.is_available():
-            logger.warning("CUDA requested but not available, falling back to CPU")
-            device = "cpu"
-        self.device = torch.device(device or ("cuda" if torch.cuda.is_available() else "cpu"))
+        self.device = resolve_device(device)
         self.net: nn.Sequential | None = None
         self.stats: dict[str, torch.Tensor] = {}
         self.train_losses: list[float] = []
 
     def _build(self, obs_dim: int, act_dim: int) -> nn.Sequential:
-        dims = [obs_dim + act_dim] + [self.hidden] * self.layers
-        blocks: list[nn.Module] = []
-        for d_in, d_out in itertools.pairwise(dims):
-            blocks += [nn.Linear(d_in, d_out), nn.SiLU()]
-        return nn.Sequential(*blocks, nn.Linear(self.hidden, obs_dim)).to(self.device)
+        return mlp(obs_dim + act_dim, obs_dim, self.hidden, self.layers).to(self.device)
 
     def _tensor(self, x: Array) -> torch.Tensor:
         return torch.as_tensor(x, dtype=torch.float32, device=self.device)
@@ -69,21 +52,10 @@ class MLPWorldModel:
         x = torch.cat([(obs - self.stats["obs_mean"]) / self.stats["obs_std"], act], dim=-1)
         y = (delta - self.stats["delta_mean"]) / self.stats["delta_std"]
         self.net = net = self._build(obs.shape[-1], act.shape[-1])
-        optim = torch.optim.AdamW(net.parameters(), lr=self.lr, weight_decay=self.weight_decay)
-        sched = torch.optim.lr_scheduler.CosineAnnealingLR(optim, T_max=self.epochs)
-        gen = torch.Generator(device="cpu").manual_seed(self.seed)
-        self.train_losses = []
-        for _ in range(self.epochs):
-            perm = torch.randperm(x.shape[0], generator=gen).to(self.device)
-            total = 0.0
-            for idx in perm.split(self.batch_size):
-                loss = nn.functional.mse_loss(net(x[idx]), y[idx])
-                optim.zero_grad(set_to_none=True)
-                loss.backward()
-                optim.step()
-                total += loss.item() * idx.numel()
-            sched.step()
-            self.train_losses.append(total / x.shape[0])
+        self.train_losses = fit_epochs(net.parameters(), x.shape[0],
+                                       lambda idx: nn.functional.mse_loss(net(x[idx]), y[idx]),
+                                       self.epochs, self.lr, self.batch_size, self.seed,
+                                       self.device, self.weight_decay)  # fmt: skip
 
     @torch.no_grad()
     def rollout(self, obs0: Array, actions: Array) -> Array:

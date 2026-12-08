@@ -7,7 +7,7 @@ import time
 import mujoco.viewer
 import numpy as np
 
-from modular_sphere.env import SphereReachEnv
+from modular_sphere.envs.reach import SphereReachEnv
 
 # GLFW key codes -> world-frame force direction.
 _ARROWS = {262: (1.0, 0.0), 263: (-1.0, 0.0), 265: (0.0, 1.0), 264: (0.0, -1.0)}

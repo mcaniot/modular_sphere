@@ -2,8 +2,8 @@ import numpy as np
 import pytest
 
 from modular_sphere.cli import main
-from modular_sphere.dataset import TrajectoryDataset, collect
-from modular_sphere.world_model import (
+from modular_sphere.data.trajectories import TrajectoryDataset, collect
+from modular_sphere.world_models.base import (
     ConstantVelocityModel,
     LinearDeltaModel,
     MuJoCoOracleModel,
@@ -63,6 +63,8 @@ def test_baselines_rank(train, evald):
 def test_evaluate_checks_horizon_and_shape(evald):
     with pytest.raises(ValueError):
         evaluate(ConstantVelocityModel(0.05), evald, [evald.num_steps + 1])
+    with pytest.raises(ValueError):
+        evaluate(ConstantVelocityModel(0.05), evald, [0, 5])
 
     class Broken:
         def rollout(self, obs0, actions):

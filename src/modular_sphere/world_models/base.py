@@ -7,8 +7,8 @@ from typing import Protocol, runtime_checkable
 import numpy as np
 from numpy.typing import NDArray
 
-from modular_sphere.dataset import TrajectoryDataset
-from modular_sphere.env import OBS_SLICES, SphereReachEnv
+from modular_sphere.data.trajectories import TrajectoryDataset
+from modular_sphere.envs.reach import OBS_SLICES, SphereReachEnv
 
 Array = NDArray[np.float64]
 
@@ -93,7 +93,7 @@ def evaluate(
     Units are the physical ones of each group (m, m/s, rad/s); ``all`` mixes them.
     """
     horizon = max(horizons)
-    if not 1 <= horizon <= dataset.num_steps:
+    if not 1 <= min(horizons) <= horizon <= dataset.num_steps:
         raise ValueError(f"horizons must be in [1, {dataset.num_steps}], got {horizons}")
     starts = range(0, dataset.num_steps - horizon + 1, stride)
     obs0 = np.concatenate([dataset.obs[:, t] for t in starts])

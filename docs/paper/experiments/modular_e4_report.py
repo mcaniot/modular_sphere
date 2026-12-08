@@ -14,7 +14,7 @@ from pathlib import Path
 
 import numpy as np
 
-from modular_sphere.swarm_modular import Episodes
+from modular_sphere.skills.episodes import Episodes
 
 OUT = Path(__file__).resolve().parents[3] / "data/swarm/modular"
 res = {}

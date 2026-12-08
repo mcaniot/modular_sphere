@@ -5,8 +5,8 @@ from pathlib import Path
 
 import numpy as np
 
-from modular_sphere.swarm_data import expert_steps
-from modular_sphere.swarm_torch import SwarmPolicy, evaluate_policy
+from modular_sphere.data.swarm import expert_steps
+from modular_sphere.learning.policy import SwarmPolicy, evaluate_policy
 from modular_sphere.tools.train_swarm import mcnemar
 
 out = Path(__file__).resolve().parents[3] / "data/swarm"
